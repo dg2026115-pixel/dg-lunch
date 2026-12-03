@@ -27,20 +27,27 @@ if "likes" not in st.session_state:
     # 처음 앱을 켰을 때 모든 메뉴의 따봉 수를 0으로 초기화합니다.
     st.session_state.likes = {menu: 0 for menu in menu_list}
 
-# 5. 메뉴 목록을 하나씩 꺼내어 화면에 줄 단위로 배치합니다.
+# 5. 현재 가장 높은 따봉 개수를 찾습니다.
+max_likes = max(st.session_state.likes.values())
+
+# 6. 메뉴 목록을 하나씩 꺼내어 화면에 줄 단위로 배치합니다.
 for menu in menu_list:
+    # 현재 메뉴에 쌓인 따봉 개수를 가져옵니다.
+    current_likes = st.session_state.likes[menu]
+
+    # 따봉이 1개 이상 눌렸고, 현재 메뉴의 따봉 수가 최고 점수와 같다면 왕관(👑)을 준비합니다.
+    # (공동 1등이 나오면 모두 왕관을 받게 됩니다.)
+    crown = " 👑" if max_likes > 0 and current_likes == max_likes else ""
+
     # 화면을 가로로 2칸(왼쪽 7 : 오른쪽 3 비율)으로 나눕니다.
     col1, col2 = st.columns([7, 3], vertical_alignment="center")
 
-    # 왼쪽 칸(col1)에는 메뉴 이름을 표시합니다.
+    # 왼쪽 칸(col1)에는 메뉴 이름과 1등 왕관을 표시합니다.
     with col1:
-        st.markdown(f"#### 🍽️ {menu}")
+        st.markdown(f"#### 🍽️ {menu}{crown}")
 
     # 오른쪽 칸(col2)에는 따봉 버튼을 표시합니다.
     with col2:
-        # 현재 메뉴에 쌓인 따봉 개수를 가져옵니다.
-        current_likes = st.session_state.likes[menu]
-
         # 버튼에 표시할 글자 (예: "👍 0", "👍 1")
         button_label = f"👍 {current_likes}"
 
@@ -49,11 +56,11 @@ for menu in menu_list:
         if st.button(button_label, key=f"btn_{menu}", use_container_width=True):
             # 버튼이 클릭되면 해당 메뉴의 따봉 수를 1 증가시킵니다.
             st.session_state.likes[menu] += 1
-            # 바뀐 숫자가 버튼에 즉시 반영되도록 화면을 새로고침합니다.
+            # 바뀐 숫자와 왕관 위치가 즉시 반영되도록 화면을 새로고침합니다.
             st.rerun()
 
 st.divider()
 
-# 6. 하단에 전체 따봉 합계를 보여줍니다.
+# 7. 하단에 전체 따봉 합계를 보여줍니다.
 total_likes = sum(st.session_state.likes.values())
-st.caption(f"현재까지 총 {total_likes}개의 따봉이 눌렸습니다.")
+st.caption(f

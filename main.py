@@ -67,15 +67,5 @@ for menu in menu_list:
         dislike_label = f"👎 {current_dislikes}"
         # 따봉 버튼과 겹치지 않도록 key 이름을 'dislike_메뉴명'으로 다르게 설정합니다.
         if st.button(dislike_label, key=f"dislike_{menu}", use_container_width=True):
-            st.session_state.dislikes[menu] += 1
-            if hasattr(st, "rerun"):
-                st.rerun()
-            else:
-                st.experimental_rerun()
-
-st.markdown("---")
-
-# 7. 하단에 전체 따봉 및 싫어요 합계를 보여줍니다.
-total_likes = sum(st.session_state.likes.values())
-total_dislikes = sum(st.session_state.dislikes.values())
-st.caption(f"현재까지 총 👍 {total_likes}개, 👎 {total_dislikes}개가 눌렸습니다.")
+            # 싫어요 숫자를 1 올립니다.
+            st.session_

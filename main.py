@@ -1,83 +1,59 @@
 import streamlit as st
 
+# 1. 웹 페이지 기본 설정
 st.set_page_config(page_title="두근두근 급식실", page_icon="🍱", layout="centered")
 
-st.title("🍱 두근두근 급식실")
-st.subheader("📅 12월 3일(목) 점심 메뉴")
-st.write("맛있었던 메뉴에는 따봉(👍)을, 아쉬웠던 메뉴에는 싫어요(👎)를 눌러주세요! (인기순 자동 정렬)")
-st.markdown("---")
+# 2. 급식실 테마 배경 CSS 적용
+# - 전체 배경: 학교 급식실 벽면 타일 격자 + 따뜻한 크림/우드 그라데이션
+# - 가운데 영역: 글자와 버튼이 선명하게 보이도록 급식실 메뉴판 카드 디자인 적용
+st.markdown(
+    """
+    <style>
+    .stApp {
+        background-color: #FFF8E7;
+        background-image: 
+            linear-gradient(90deg, rgba(230, 210, 181, 0.25) 1px, transparent 1px),
+            linear-gradient(rgba(230, 210, 181, 0.25) 1px, transparent 1px),
+            linear-gradient(180deg, #FFFDF7 0%, #FDEBD0 100%);
+        background-size: 40px 40px, 40px 40px, 100% 100%;
+    }
+    .block-container {
+        background-color: rgba(255, 255, 255, 0.94);
+        border-radius: 24px;
+        padding: 2.5rem 2rem;
+        margin-top: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 24px rgba(139, 90, 43, 0.12);
+        border: 3px solid #E6C79C;
+    }
+    .cafeteria-banner {
+        background: linear-gradient(135deg, #FF9A76 0%, #FF6B6B 100%);
+        color: white;
+        padding: 18px 20px;
+        border-radius: 16px;
+        text-align: center;
+        margin-bottom: 16px;
+        box-shadow: 0 4px 10px rgba(255, 107, 107, 0.25);
+    }
+    .cafeteria-icons {
+        font-size: 28px;
+        letter-spacing: 8px;
+        margin-bottom: 6px;
+    }
+    .cafeteria-title {
+        font-size: 28px;
+        font-weight: 800;
+        margin: 0;
+    }
+    .cafeteria-sub {
+        font-size: 14px;
+        opacity: 0.95;
+        margin-top: 4px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-menu_list = [
-    "친환경잡곡밥",
-    "꿀호떡",
-    "설렁탕",
-    "고등어무조림",
-    "시금치나물",
-    "미트볼데리야끼볶음",
-    "배추김치",
-]
-
-menu_cards = {
-    "친환경잡곡밥": ("#F3E5F5", "🍚", "잡곡밥"),
-    "꿀호떡": ("#FFF8E1", "🥞", "꿀호떡"),
-    "설렁탕": ("#EFEBE9", "🍲", "설렁탕"),
-    "고등어무조림": ("#E1F5FE", "🐟", "고등어"),
-    "시금치나물": ("#E8F5E9", "🥬", "시금치"),
-    "미트볼데리야끼볶음": ("#FBE9E7", "🧆", "미트볼"),
-    "배추김치": ("#FFEBEE", "🌶️", "배추김치"),
-}
-
-if "likes" not in st.session_state:
-    st.session_state.likes = {menu: 0 for menu in menu_list}
-
-def add_like(menu_name):
-    st.session_state.likes[menu_name] += 1
-
-def remove_like(menu_name):
-    st.session_state.likes[menu_name] = max(0, st.session_state.likes[menu_name] - 1)
-
-def get_likes(menu_name):
-    return st.session_state.likes.get(menu_name, 0)
-
-sorted_menu_list = sorted(menu_list, key=get_likes, reverse=True)
-max_likes = max(st.session_state.likes.values())
-
-for menu in sorted_menu_list:
-    current_likes = st.session_state.likes[menu]
-    crown = " 👑" if max_likes > 0 and current_likes == max_likes else ""
-    bg_color, emoji, short_name = menu_cards[menu]
-
-    # 구버전 호환을 위해 칸 비율을 반드시 정수로 지정
-    col_img, col_name, col_like, col_dislike = st.columns([2, 4, 2, 2])
-
-    with col_img:
-        st.markdown(
-            f'<div style="width:60px;height:60px;background-color:{bg_color};border-radius:12px;text-align:center;padding-top:6px;margin-bottom:8px;">'
-            f'<div style="font-size:24px;line-height:1.2;">{emoji}</div>'
-            f'<div style="font-size:10px;font-weight:bold;color:#333;">{short_name}</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
-    with col_name:
-        st.markdown(f"#### {menu}{crown}")
-
-    with col_like:
-        st.button(
-            f"👍 {current_likes}",
-            key=f"like_{menu}",
-            on_click=add_like,
-            args=(menu,),
-        )
-
-    with col_dislike:
-        st.button(
-            "👎",
-            key=f"dislike_{menu}",
-            on_click=remove_like,
-            args=(menu,),
-        )
-
-st.markdown("---")
-total_likes = sum(st.session_state.likes.values())
-st.caption(f"현재 총 점수(따봉 합계): 👍 {total_likes}점")
+# 3. 상단 급식실 배식대 간판 배너
+st.markdown(

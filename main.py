@@ -1,6 +1,6 @@
 import streamlit as st
 
-# 1. 웹 페이지 기본 설정
+# 1. 웹 페이지의 기본 설정
 st.set_page_config(page_title="두근두근 급식실", page_icon="🍱", layout="centered")
 
 # 2. 제목 및 안내 문구
@@ -9,7 +9,20 @@ st.subheader("📅 12월 3일(목) 점심 메뉴")
 st.write("맛있었던 메뉴에는 따봉(👍)을, 아쉬웠던 메뉴에는 싫어요(👎)를 눌러주세요! (인기순 자동 정렬)")
 st.markdown("---")
 
-# 3. 오늘의 급식 메뉴 목록
+# 3. 메뉴별 음식 이미지 생성 함수 (스트림릿 클라우드에서 절대 깨지지 않는 SVG 이미지)
+# ※ 실제 급식 사진으로 바꾸고 싶다면 아래 menu_images 딕셔너리에
+#    "친환경잡곡밥": "https://이미지주소.jpg" 또는 "images/rice.jpg" 처럼 적어주시면 됩니다!
+def make_food_image(bg_color, emoji, sub_text):
+    svg = f"""
+    <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+        <rect width="80" height="80" rx="16" fill="{bg_color}"/>
+        <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-size="38">{emoji}</text>
+        <text x="50%" y="82%" dominant-baseline="middle" text-anchor="middle" font-size="11" font-family="sans-serif" fill="#444444" font-weight="bold">{sub_text}</text>
+    </svg>
+    """
+    return f"data:image/svg+xml;utf8,{svg.strip()}"
+
+# 4. 오늘의 급식 메뉴 목록 및 메뉴별 이미지 연결
 menu_list = [
     "친환경잡곡밥",
     "꿀호떡",
@@ -20,42 +33,15 @@ menu_list = [
     "배추김치",
 ]
 
-# 4. 메뉴별 좋아요(따봉) 수 저장 공간 초기화
-if "likes" not in st.session_state:
-    st.session_state.likes = {menu: 0 for menu in menu_list}
+menu_images = {
+    "친환경잡곡밥": make_food_image("#F3E5F5", "🍚", "잡곡밥"),
+    "꿀호떡": make_food_image("#FFF8E1", "🥞", "꿀호떡"),
+    "설렁탕": make_food_image("#EFEBE9", "🍲", "설렁탕"),
+    "고등어무조림": make_food_image("#E1F5FE", "🐟", "고등어"),
+    "시금치나물": make_food_image("#E8F5E9", "🥬", "시금치"),
+    "미트볼데리야끼볶음": make_food_image("#FBE9E7", "🧆", "미트볼"),
+    "배추김치": make_food_image("#FFEBEE", "🌶️", "배추김치"),
+}
 
-# 5. 정렬 기준을 알려주는 안전한 함수 (에러 방지용)
-def get_likes(menu_name):
-    return st.session_state.likes.get(menu_name, 0)
-
-# 6. 좋아요가 높은 순서대로 메뉴 정렬
-sorted_menu_list = sorted(menu_list, key=get_likes, reverse=True)
-
-# 7. 현재 가장 높은 따봉 개수 확인
-max_likes = max(st.session_state.likes.values())
-
-# 8. 정렬된 순서대로 화면에 메뉴와 버튼 그리기
-for menu in sorted_menu_list:
-    current_likes = st.session_state.likes[menu]
-    crown = " 👑" if max_likes > 0 and current_likes == max_likes else ""
-
-    col1, col2, col3 = st.columns([6, 2, 2])
-
-    with col1:
-        st.markdown(f"#### 🍽️ {menu}{crown}")
-
-    with col2:
-        # 따봉 버튼: 누르면 점수 1 증가
-        if st.button(f"👍 {current_likes}", key=f"like_{menu}"):
-            st.session_state.likes[menu] += 1
-
-    with col3:
-        # 싫어요 버튼: 누르면 점수 1 감소 (0 미만으로는 안 내려감)
-        if st.button("👎", key=f"dislike_{menu}"):
-            st.session_state.likes[menu] = max(0, st.session_state.likes[menu] - 1)
-
-st.markdown("---")
-
-# 9. 하단 전체 합계 표시
-total_likes = sum(st.session_state.likes.values())
-st.caption(f"현재 총 점수(따봉 합계): 👍 {total_likes}점")
+# 5. 메뉴별 좋아요(따봉) 수 저장 공간 초기화
+if

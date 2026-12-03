@@ -1,15 +1,15 @@
 import streamlit as st
 
-# 1. 웹 페이지의 기본 설정(브라우저 탭 제목, 레이아웃 등)을 지정합니다.
+# 1. 웹 페이지 기본 설정
 st.set_page_config(page_title="두근두근 급식실", page_icon="🍱", layout="centered")
 
-# 2. 앱의 메인 제목과 날짜 소제목을 화면에 표시합니다.
+# 2. 제목 및 안내 문구
 st.title("🍱 두근두근 급식실")
 st.subheader("📅 12월 3일(목) 점심 메뉴")
 st.write("맛있었던 메뉴에는 따봉(👍)을, 아쉬웠던 메뉴에는 싫어요(👎)를 눌러주세요! (인기순 자동 정렬)")
 st.markdown("---")
 
-# 3. 오늘의 급식 메뉴 목록을 리스트(List) 형태로 만듭니다.
+# 3. 오늘의 급식 메뉴 목록
 menu_list = [
     "친환경잡곡밥",
     "꿀호떡",
@@ -20,57 +20,42 @@ menu_list = [
     "배추김치",
 ]
 
-# 4. 메뉴별 좋아요(따봉) 수를 저장할 공간을 만듭니다.
+# 4. 메뉴별 좋아요(따봉) 수 저장 공간 초기화
 if "likes" not in st.session_state:
     st.session_state.likes = {menu: 0 for menu in menu_list}
 
-# 5. 현재 가장 높은 따봉 개수를 찾습니다.
+# 5. 정렬 기준을 알려주는 안전한 함수 (에러 방지용)
+def get_likes(menu_name):
+    return st.session_state.likes.get(menu_name, 0)
+
+# 6. 좋아요가 높은 순서대로 메뉴 정렬
+sorted_menu_list = sorted(menu_list, key=get_likes, reverse=True)
+
+# 7. 현재 가장 높은 따봉 개수 확인
 max_likes = max(st.session_state.likes.values())
 
-# 6. 좋아요(따봉) 수가 높은 순서대로 메뉴 목록을 정렬합니다.
-# key=lambda x: st.session_state.likes[x] 는 각 메뉴의 따봉 개수를 기준으로 삼겠다는 뜻입니다.
-# reverse=True 는 큰 숫자부터(내림차순으로) 정렬하겠다는 뜻입니다.
-sorted_menu_list = sorted(
-    menu_list,
-    key=lambda x: st.session_state.likes[x],
-    reverse=True
-)
-
-# 7. 정렬된 메뉴 목록을 하나씩 꺼내어 화면에 줄 단위로 배치합니다.
+# 8. 정렬된 순서대로 화면에 메뉴와 버튼 그리기
 for menu in sorted_menu_list:
-    # 현재 메뉴의 좋아요 개수를 가져옵니다.
     current_likes = st.session_state.likes[menu]
-
-    # 따봉이 1개 이상 눌렸고, 현재 메뉴의 따봉 수가 최고 점수와 같다면 왕관(👑)을 붙입니다.
     crown = " 👑" if max_likes > 0 and current_likes == max_likes else ""
 
-    # 화면을 가로로 3칸(메뉴 이름 6 : 따봉 버튼 2 : 싫어요 버튼 2 비율)으로 나눕니다.
     col1, col2, col3 = st.columns([6, 2, 2])
 
-    # 첫 번째 칸(col1): 메뉴 이름과 1등 왕관 표시
     with col1:
         st.markdown(f"#### 🍽️ {menu}{crown}")
 
-    # 두 번째 칸(col2): 따봉 버튼 (숫자 표시 + 클릭 시 1 증가)
     with col2:
+        # 따봉 버튼: 누르면 점수 1 증가
         if st.button(f"👍 {current_likes}", key=f"like_{menu}"):
             st.session_state.likes[menu] += 1
-            if hasattr(st, "rerun"):
-                st.rerun()
-            else:
-                st.experimental_rerun()
 
-    # 세 번째 칸(col3): 싫어요 버튼 (숫자 표시 없음 + 클릭 시 좋아요 수 1 감소)
     with col3:
+        # 싫어요 버튼: 누르면 점수 1 감소 (0 미만으로는 안 내려감)
         if st.button("👎", key=f"dislike_{menu}"):
-            # 좋아요 숫자를 1 줄입니다. (0보다 아래로 내려가지 않도록 max(0, ...) 사용)
             st.session_state.likes[menu] = max(0, st.session_state.likes[menu] - 1)
-            if hasattr(st, "rerun"):
-                st.rerun()
-            else:
-                st.experimental_rerun()
 
 st.markdown("---")
 
-# 8. 하단에 전체 따봉 합계를 보여줍니다.
-total_likes = sum(st.session_state.likes.values
+# 9. 하단 전체 합계 표시
+total_likes = sum(st.session_state.likes.values())
+st.caption(f"현재 총 점수(따봉 합계): 👍 {total_likes}점")

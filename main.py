@@ -6,7 +6,7 @@ st.set_page_config(page_title="두근두근 급식실", page_icon="🍱", layout
 # 2. 앱의 메인 제목과 날짜 소제목을 화면에 표시합니다.
 st.title("🍱 두근두근 급식실")
 st.subheader("📅 12월 3일(목) 점심 메뉴")
-st.write("맛있었던 메뉴에는 따봉(👍)을, 아쉬웠던 메뉴에는 싫어요(👎)를 눌러주세요!")
+st.write("맛있었던 메뉴에는 따봉(👍)을, 아쉬웠던 메뉴에는 싫어요(👎)를 눌러주세요! (인기순 자동 정렬)")
 st.markdown("---")
 
 # 3. 오늘의 급식 메뉴 목록을 리스트(List) 형태로 만듭니다.
@@ -21,15 +21,23 @@ menu_list = [
 ]
 
 # 4. 메뉴별 좋아요(따봉) 수를 저장할 공간을 만듭니다.
-# (싫어요 수는 따로 저장하지 않습니다.)
 if "likes" not in st.session_state:
     st.session_state.likes = {menu: 0 for menu in menu_list}
 
 # 5. 현재 가장 높은 따봉 개수를 찾습니다.
 max_likes = max(st.session_state.likes.values())
 
-# 6. 메뉴 목록을 하나씩 꺼내어 화면에 줄 단위로 배치합니다.
-for menu in menu_list:
+# 6. 좋아요(따봉) 수가 높은 순서대로 메뉴 목록을 정렬합니다.
+# key=lambda x: st.session_state.likes[x] 는 각 메뉴의 따봉 개수를 기준으로 삼겠다는 뜻입니다.
+# reverse=True 는 큰 숫자부터(내림차순으로) 정렬하겠다는 뜻입니다.
+sorted_menu_list = sorted(
+    menu_list,
+    key=lambda x: st.session_state.likes[x],
+    reverse=True
+)
+
+# 7. 정렬된 메뉴 목록을 하나씩 꺼내어 화면에 줄 단위로 배치합니다.
+for menu in sorted_menu_list:
     # 현재 메뉴의 좋아요 개수를 가져옵니다.
     current_likes = st.session_state.likes[menu]
 
@@ -64,6 +72,5 @@ for menu in menu_list:
 
 st.markdown("---")
 
-# 7. 하단에 전체 따봉 합계를 보여줍니다.
-total_likes = sum(st.session_state.likes.values())
-st.caption(f"현재 총 점수(따봉 합계): 👍 {total_likes}점")
+# 8. 하단에 전체 따봉 합계를 보여줍니다.
+total_likes = sum(st.session_state.likes.values

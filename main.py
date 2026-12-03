@@ -7,7 +7,7 @@ st.set_page_config(page_title="두근두근 급식실", page_icon="🍱", layout
 st.title("🍱 두근두근 급식실")
 st.subheader("📅 12월 3일(목) 점심 메뉴")
 st.write("오늘 급식 메뉴 중 맛있었던 음식에 따봉(👍)을 눌러주세요!")
-st.divider()  # 화면을 깔끔하게 나누는 가로 구분선입니다.
+st.markdown("---")  # 어떤 스트림릿 버전에서도 작동하는 가로 구분선입니다.
 
 # 3. 오늘의 급식 메뉴 목록을 리스트(List) 형태로 만듭니다.
 menu_list = [
@@ -40,7 +40,8 @@ for menu in menu_list:
     crown = " 👑" if max_likes > 0 and current_likes == max_likes else ""
 
     # 화면을 가로로 2칸(왼쪽 7 : 오른쪽 3 비율)으로 나눕니다.
-    col1, col2 = st.columns([7, 3], vertical_alignment="center")
+    # 구버전 에러 방지를 위해 vertical_alignment 옵션을 제거했습니다.
+    col1, col2 = st.columns([7, 3])
 
     # 왼쪽 칸(col1)에는 메뉴 이름과 1등 왕관을 표시합니다.
     with col1:
@@ -56,11 +57,16 @@ for menu in menu_list:
         if st.button(button_label, key=f"btn_{menu}", use_container_width=True):
             # 버튼이 클릭되면 해당 메뉴의 따봉 수를 1 증가시킵니다.
             st.session_state.likes[menu] += 1
-            # 바뀐 숫자와 왕관 위치가 즉시 반영되도록 화면을 새로고침합니다.
-            st.rerun()
 
-st.divider()
+            # 바뀐 숫자와 왕관 위치가 즉시 반영되도록 화면을 새로고침합니다.
+            # (구버전과 최신 버전 스트림릿 모두 호환되도록 처리)
+            if hasattr(st, "rerun"):
+                st.rerun()
+            else:
+                st.experimental_rerun()
+
+st.markdown("---")
 
 # 7. 하단에 전체 따봉 합계를 보여줍니다.
 total_likes = sum(st.session_state.likes.values())
-st.caption(f
+st.caption(f"현재까지 총 {total_likes}개의 따봉이 눌렸습니다.")

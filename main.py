@@ -1,3 +1,59 @@
 import streamlit as st
-st.title('유도현의 첫 웹앱👍')
-st.write('안녕하세요👍')
+
+# 1. 웹 페이지의 기본 설정(브라우저 탭 제목, 레이아웃 등)을 지정합니다.
+st.set_page_config(page_title="두근두근 급식실", page_icon="🍱", layout="centered")
+
+# 2. 앱의 메인 제목과 날짜 소제목을 화면에 표시합니다.
+st.title("🍱 두근두근 급식실")
+st.subheader("📅 12월 3일(목) 점심 메뉴")
+st.write("오늘 급식 메뉴 중 맛있었던 음식에 따봉(👍)을 눌러주세요!")
+st.divider()  # 화면을 깔끔하게 나누는 가로 구분선입니다.
+
+# 3. 오늘의 급식 메뉴 목록을 리스트(List) 형태로 만듭니다.
+menu_list = [
+    "친환경잡곡밥",
+    "꿀호떡",
+    "설렁탕",
+    "고등어무조림",
+    "시금치나물",
+    "미트볼데리야끼볶음",
+    "배추김치",
+]
+
+# 4. 버튼 클릭 횟수(따봉 수)를 저장할 공간을 만듭니다.
+# 스트림릿(Streamlit)은 버튼을 누를 때마다 코드가 처음부터 다시 실행됩니다.
+# 따라서 숫자가 초기화되지 않도록 'st.session_state'라는 임시 저장소를 사용해야 합니다.
+if "likes" not in st.session_state:
+    # 처음 앱을 켰을 때 모든 메뉴의 따봉 수를 0으로 초기화합니다.
+    st.session_state.likes = {menu: 0 for menu in menu_list}
+
+# 5. 메뉴 목록을 하나씩 꺼내어 화면에 줄 단위로 배치합니다.
+for menu in menu_list:
+    # 화면을 가로로 2칸(왼쪽 7 : 오른쪽 3 비율)으로 나눕니다.
+    col1, col2 = st.columns([7, 3], vertical_alignment="center")
+
+    # 왼쪽 칸(col1)에는 메뉴 이름을 표시합니다.
+    with col1:
+        st.markdown(f"#### 🍽️ {menu}")
+
+    # 오른쪽 칸(col2)에는 따봉 버튼을 표시합니다.
+    with col2:
+        # 현재 메뉴에 쌓인 따봉 개수를 가져옵니다.
+        current_likes = st.session_state.likes[menu]
+
+        # 버튼에 표시할 글자 (예: "👍 0", "👍 1")
+        button_label = f"👍 {current_likes}"
+
+        # 버튼을 생성합니다.
+        # key=f"btn_{menu}"는 각 버튼이 서로 다른 버튼임을 스트림릿에게 알려주는 고유 이름표입니다.
+        if st.button(button_label, key=f"btn_{menu}", use_container_width=True):
+            # 버튼이 클릭되면 해당 메뉴의 따봉 수를 1 증가시킵니다.
+            st.session_state.likes[menu] += 1
+            # 바뀐 숫자가 버튼에 즉시 반영되도록 화면을 새로고침합니다.
+            st.rerun()
+
+st.divider()
+
+# 6. 하단에 전체 따봉 합계를 보여줍니다.
+total_likes = sum(st.session_state.likes.values())
+st.caption(f"현재까지 총 {total_likes}개의 따봉이 눌렸습니다.")

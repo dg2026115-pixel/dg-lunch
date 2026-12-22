@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>당곡고 오늘의 급식</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 24px auto; padding: 0 16px; }
+    pre { background: #f6f7f9; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>🍱 당곡고 오늘의 급식</h1>
+  <p id="status">불러오는 중…</p>
+  <ul id="menu"></ul>
+  <details>
+    <summary>원본 JSON 보기</summary>
+    <pre id="raw"></pre>
+  </details>
+
+  <script>
+    const status = document.getElementById("status");
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).replaceAll("-", "");
+
+    const params = new URLSearchParams({
+      Type: "json",
+      ATPT_OFCDC_SC_CODE: "B10",
+      SD_SCHUL_CODE: "7010073",
+      MMEAL_SC_CODE: "2",
+      MLSV_YMD: today,
+    });
+
+    fetch("https://open.neis.go.kr/hub/mealServiceDietInfo?" + params)
+      .then(response => {
+        if (!response.ok) throw new Error("상태코드 " + response.status);
+        return response.json();
+      })
+      .then(data => {
+        document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+
+        if (!data.mealServiceDietInfo) {
+          status.textContent = data.RESULT?.CODE === "INFO-200"
+            ? "오늘은 급식 정보가 없어요."
+            : "API 오류: " + (data.RESULT?.MESSAGE ?? "알 수 없는 응답");
+          return;
+        }
+
+        const meal = data.mealServiceDietInfo[1].row[0];
+        status.textContent = "열량: " + meal.CAL_INFO;
+
+        meal.DDISH_NM.split("<br/>").forEach(dish => {
+          const li = document.createElement("li");
+          li.textContent = dish;
+          document.getElementById("menu").appendChild(li);
+        });
+      })
+      .catch(error => {
+        status.textContent = "불러오기 실패: " + error.message;
+      });
+  </script>
+</body>
+</html>

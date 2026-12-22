@@ -3,147 +3,680 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>당곡고 급식</title>
+  <title>당곡고등학교 오늘의 급식</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 24px 16px; min-height: 100vh; box-sizing: border-box; background: #eef2f7; }
-    main { max-width: 480px; margin: 0 auto; padding: 8px 20px 20px; border-radius: 16px; background: rgba(255,255,255,0.9); }
-    input { font-size: 16px; padding: 8px; }
-    li { padding: 6px 0; }
+    :root {
+      --card: rgba(255, 255, 255, 0.88);
+      --text: #1f2937;
+      --muted: #4b5563;
+      --primary: #2563eb;
+      --border: rgba(229, 231, 235, 0.9);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      line-height: 1.5;
+      background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 100%);
+      transition: background 0.8s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 날씨별 배경 그라데이션 */
+    body.weather-sunny {
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 55%, #fef9c3 100%);
+    }
+    body.weather-cloudy {
+      background: linear-gradient(180deg, #94a3b8 0%, #cbd5e1 60%, #e2e8f0 100%);
+    }
+    body.weather-rain {
+      background: linear-gradient(180deg, #475569 0%, #64748b 55%, #94a3b8 100%);
+    }
+    body.weather-snow {
+      background: linear-gradient(180deg, #64748b 0%, #cbd5e1 60%, #f1f5f9 100%);
+    }
+
+    /* 배경 날씨 캔버스 및 요소 레이어 */
+    #weather-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    #weather-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 태양 */
+    .sun {
+      position: fixed;
+      top: 40px;
+      right: 12%;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff7ad 0%, #fde047 45%, #f59e0b 100%);
+      box-shadow: 0 0 60px 25px rgba(253, 224, 71, 0.65);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .sun.show {
+      opacity: 1;
+      transform: scale(1);
+      animation: sunPulse 5s ease-in-out infinite;
+    }
+
+    @keyframes sunPulse {
+      0%, 100% { box-shadow: 0 0 55px 22px rgba(253, 224, 71, 0.6); }
+      50% { box-shadow: 0 0 80px 34px rgba(253, 224, 71, 0.85); }
+    }
+
+    /* 미세먼지 안개 오버레이 */
+    #dust-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: rgba(180, 165, 130, 0);
+      backdrop-filter: blur(0px);
+      transition: background 0.8s ease, backdrop-filter 0.8s ease;
+    }
+
+    /* 메인 카드 */
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 480px;
+      margin: 0 auto;
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* 날씨 정보 배지 */
+    .weather-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 16px;
+      min-height: 28px;
+    }
+
+    .weather-pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .weather-pill.dust-bad {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .weather-pill.dust-very-bad {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    .date-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .date-controls button {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .date-controls button:hover {
+      background: #f9fafb;
+    }
+
+    .date-controls input[type="date"] {
+      flex: 1;
+      max-width: 170px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      text-align: center;
+      background: #fff;
+    }
+
+    .meal-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.72);
+      min-height: 160px;
+    }
+
+    .meal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meal-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .calorie-badge {
+      background: #dbeafe;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .menu-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .menu-list li {
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(156, 163, 175, 0.5);
+      font-size: 1rem;
+    }
+
+    .menu-list li:last-child {
+      border-bottom: none;
+    }
+
+    .message {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 12px;
+      font-size: 0.95rem;
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>🍱 당곡고 점심 급식</h1>
-    <label>날짜 선택: <input type="date" id="date"></label>
-    <p id="theme" aria-live="polite"></p>
-    <p id="status" aria-live="polite"></p>
-    <ul id="menu"></ul>
-    <small>날씨 자료: Open-Meteo.com</small>
+  <!-- 배경 날씨 효과 레이어 -->
+  <div id="weather-layer">
+    <div class="sun" id="sun"></div>
+    <canvas id="weather-canvas"></canvas>
+  </div>
+  <div id="dust-overlay"></div>
+
+  <main class="container">
+    <header>
+      <h1>당곡고등학교 급식</h1>
+      <p class="subtitle">날짜를 선택해 점심 메뉴와 그날의 날씨를 확인하세요</p>
+    </header>
+
+    <div class="weather-bar" id="weatherBar">
+      <span class="weather-pill">날씨 불러오는 중…</span>
+    </div>
+
+    <div class="date-controls">
+      <button type="button" id="prevBtn" aria-label="이전 날짜">이전</button>
+      <input type="date" id="datePicker" aria-label="날짜 선택">
+      <button type="button" id="nextBtn" aria-label="다음 날짜">다음</button>
+      <button type="button" id="todayBtn">오늘</button>
+    </div>
+
+    <section class="meal-card" id="result">
+      <div class="message">급식 정보를 불러오는 중…</div>
+    </section>
   </main>
 
   <script>
-    const dateInput = document.getElementById("date");
-    const statusText = document.getElementById("status");
-    const themeText = document.getElementById("theme");
-    const menuList = document.getElementById("menu");
-    let latestRequest = 0;
+    // ── 학교 및 API 설정 ──
+    const NEIS_API = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+    const OFFICE_CODE = "B10";     // 서울시교육청
+    const SCHOOL_CODE = "7010073"; // 당곡고등학교
+    const MEAL_CODE = "2";         // 중식
 
-    const koreaToday = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+    // 당곡고등학교 위치 (서울 동작구)
+    const LAT = 37.4945;
+    const LON = 126.9351;
 
-    async function getJson(url) {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error("상태코드 " + response.status);
-      return response.json();
+    const datePicker = document.getElementById("datePicker");
+    const resultEl = document.getElementById("result");
+    const weatherBar = document.getElementById("weatherBar");
+    const sunEl = document.getElementById("sun");
+    const dustOverlay = document.getElementById("dust-overlay");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const todayBtn = document.getElementById("todayBtn");
+
+    // ── 날짜 유틸리티 ──
+    function getKstDateString(date = new Date()) {
+      return date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
     }
 
-    async function loadMeal(date, requestId) {
-      menuList.replaceChildren();
-      statusText.textContent = "불러오는 중…";
-      const params = new URLSearchParams({
-        Type: "json",
-        ATPT_OFCDC_SC_CODE: "B10",
-        SD_SCHUL_CODE: "7010073",
-        MMEAL_SC_CODE: "2",
-        MLSV_YMD: date.replaceAll("-", ""),
-      });
+    function shiftDate(dateStr, days) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const date = new Date(Date.UTC(y, m - 1, d + days));
+      return date.toISOString().slice(0, 10);
+    }
+
+    // ── 날씨 애니메이션 캔버스 (구름 / 비 / 눈) ──
+    const canvas = document.getElementById("weather-canvas");
+    const ctx = canvas.getContext("2d");
+    let animId = null;
+    let particles = [];
+    let clouds = [];
+    let weatherState = { mode: "sunny", intensity: 0, cloudCount: 0 };
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function createClouds(count) {
+      clouds = [];
+      for (let i = 0; i < count; i++) {
+        clouds.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * (canvas.height * 0.45),
+          scale: 0.7 + Math.random() * 1.1,
+          speed: 0.25 + Math.random() * 0.45,
+          opacity: 0.55 + Math.random() * 0.35
+        });
+      }
+    }
+
+    function drawCloud(c) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      ctx.fillStyle = `rgba(255, 255, 255, ${c.opacity})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
+      ctx.arc(28, -12, 34, 0, Math.PI * 2);
+      ctx.arc(62, -2, 26, 0, Math.PI * 2);
+      ctx.arc(32, 12, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function createParticles(mode, amount) {
+      particles = [];
+      let count = 0;
+      if (mode === "rain") {
+        // 강수량(mm)에 비례해 빗줄기 수 조절 (최소 45 ~ 최대 260)
+        count = Math.min(260, Math.max(45, Math.round(amount * 14)));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            len: 12 + Math.random() * 18,
+            speed: 7 + Math.random() * 7 + Math.min(6, amount * 0.25),
+            drift: -1.5
+          });
+        }
+      } else if (mode === "snow") {
+        // 적설량(cm)에 비례해 눈송이 수 조절 (최소 40 ~ 최대 220)
+        count = Math.min(220, Math.max(40, Math.round(amount * 45)));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: 2 + Math.random() * 4,
+            speed: 0.9 + Math.random() * 1.8 + Math.min(1.5, amount * 0.2),
+            drift: Math.random() * 1.4 - 0.7,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+    }
+
+    function animateWeather() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 구름 그리기
+      for (const c of clouds) {
+        c.x += c.speed;
+        if (c.x - 100 > canvas.width) c.x = -120;
+        drawCloud(c);
+      }
+
+      // 비 / 눈 그리기
+      if (weatherState.mode === "rain") {
+        ctx.strokeStyle = "rgba(219, 234, 254, 0.75)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (const p of particles) {
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + p.drift, p.y + p.len);
+          p.x += p.drift;
+          p.y += p.speed;
+          if (p.y > canvas.height) {
+            p.y = -p.len;
+            p.x = Math.random() * (canvas.width + 60);
+          }
+        }
+        ctx.stroke();
+      } else if (weatherState.mode === "snow") {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        for (const p of particles) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          p.phase += 0.02;
+          p.x += Math.sin(p.phase) * 0.6 + p.drift * 0.3;
+          p.y += p.speed;
+          if (p.y > canvas.height) {
+            p.y = -10;
+            p.x = Math.random() * canvas.width;
+          }
+        }
+      }
+
+      animId = requestAnimationFrame(animateWeather);
+    }
+
+    // 배경 효과 적용 함수
+    function applyWeatherVisual({ mode, amount, cloudCount, pm10 }) {
+      if (animId) cancelAnimationFrame(animId);
+
+      // 배경 클래스 설정
+      document.body.className = `weather-${mode}`;
+
+      // 태양 표시 여부 (맑을 때만)
+      if (mode === "sunny") {
+        sunEl.classList.add("show");
+      } else {
+        sunEl.classList.remove("show");
+      }
+
+      // 미세먼지 흐림 효과 (PM10 기준)
+      if (pm10 >= 151) {
+        // 매우 나쁨
+        dustOverlay.style.background = "rgba(160, 140, 100, 0.42)";
+        dustOverlay.style.backdropFilter = "blur(3.5px)";
+      } else if (pm10 >= 81) {
+        // 나쁨
+        dustOverlay.style.background = "rgba(175, 160, 125, 0.25)";
+        dustOverlay.style.backdropFilter = "blur(1.8px)";
+      } else if (pm10 >= 51) {
+        // 약간 뿌연 보통
+        dustOverlay.style.background = "rgba(180, 170, 145, 0.08)";
+        dustOverlay.style.backdropFilter = "blur(0.4px)";
+      } else {
+        dustOverlay.style.background = "rgba(180, 165, 130, 0)";
+        dustOverlay.style.backdropFilter = "blur(0px)";
+      }
+
+      weatherState = { mode, intensity: amount, cloudCount };
+      createClouds(cloudCount);
+      createParticles(mode, amount);
+      animateWeather();
+    }
+
+    // ── 날씨 & 미세먼지 API 조회 (Open-Meteo) ──
+    async function loadWeather(dateStr) {
+      weatherBar.innerHTML = `<span class="weather-pill">날씨 불러오는 중…</span>`;
+
+      const today = getKstDateString();
+      const diffDays = (new Date(dateStr) - new Date(today)) / (1000 * 60 * 60 * 24);
+
+      // 너무 먼 미래(16일 초과)는 예보 제공 불가
+      if (diffDays > 15) {
+        weatherBar.innerHTML = `<span class="weather-pill">날씨 예보 범위 밖</span>`;
+        applyWeatherVisual({ mode: "sunny", amount: 0, cloudCount: 2, pm10: 0 });
+        return;
+      }
+
+      const weatherUrl = diffDays < -5
+        ? `https://archive-api.open-meteo.com/v1/archive?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,rain_sum,snowfall_sum,precipitation_sum,temperature_2m_max&timezone=Asia%2FSeoul`
+        : `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,rain_sum,snowfall_sum,precipitation_sum,temperature_2m_max&timezone=Asia%2FSeoul`;
+
+      const dustUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&hourly=pm10&timezone=Asia%2FSeoul`;
 
       try {
-        const data = await getJson("https://open.neis.go.kr/hub/mealServiceDietInfo?" + params);
-        if (requestId !== latestRequest) return;
+        const [wRes, dRes] = await Promise.all([
+          fetch(weatherUrl).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(dustUrl).then(r => r.ok ? r.json() : null).catch(() => null)
+        ]);
 
-        if (!data.mealServiceDietInfo) {
-          if (data.RESULT?.CODE !== "INFO-200") throw new Error(data.RESULT?.MESSAGE ?? "알 수 없는 응답");
-          statusText.textContent = "이 날은 급식 정보가 없어요. 다른 날짜를 골라 주세요.";
+        const daily = wRes?.daily;
+        if (!daily || !daily.weather_code || daily.weather_code[0] === null) {
+          weatherBar.innerHTML = `<span class="weather-pill">날씨 정보 없음</span>`;
+          applyWeatherVisual({ mode: "sunny", amount: 0, cloudCount: 1, pm10: 0 });
           return;
         }
 
-        const meal = data.mealServiceDietInfo[1].row[0];
-        statusText.textContent = "칼로리: " + meal.CAL_INFO;
-        for (const dish of meal.DDISH_NM.split(/<br\s*\/?>/i)) {
-          const li = document.createElement("li");
-          li.textContent = dish.replace(/\s*\(\s*\d[\d.\s]*\)/g, "").trim();
-          menuList.appendChild(li);
+        const code = daily.weather_code[0];
+        const rain = Number(daily.rain_sum?.[0] ?? 0);
+        const snow = Number(daily.snowfall_sum?.[0] ?? 0);
+        const precip = Number(daily.precipitation_sum?.[0] ?? 0);
+        const maxTemp = daily.temperature_2m_max?.[0];
+
+        // 미세먼지(PM10) 일평균 계산
+        let pm10 = 0;
+        if (dRes?.hourly?.pm10) {
+          const valid = dRes.hourly.pm10.filter(v => v !== null && v !== undefined);
+          if (valid.length > 0) {
+            pm10 = Math.round(valid.reduce((a, b) => a + b, 0) / valid.length);
+          }
         }
-      } catch (error) {
-        if (requestId !== latestRequest) return;
-        statusText.textContent = "급식을 불러오지 못했어요: " + error.message;
+
+        // 날씨 상태 분류 (WMO 코드 + 강수/적설량 기준)
+        let mode = "sunny";
+        let label = "맑음 ☀️";
+        let amount = 0;
+        let cloudCount = 1;
+
+        if (snow > 0 || [71, 73, 75, 77, 85, 86].includes(code)) {
+          mode = "snow";
+          amount = Math.max(snow, 0.5);
+          label = `눈 ${snow > 0 ? snow.toFixed(1) + "cm" : ""} ❄️`;
+          cloudCount = 6;
+        } else if (rain > 0 || precip > 0.2 || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(code)) {
+          mode = "rain";
+          amount = Math.max(rain, precip, 1);
+          label = `비 ${amount.toFixed(1)}mm 🌧️`;
+          cloudCount = 7;
+        } else if ([2, 3, 45, 48].includes(code)) {
+          mode = "cloudy";
+          label = code === 2 ? "구름 많음 ⛅" : "흐림 ☁️";
+          cloudCount = code === 2 ? 4 : 7;
+        } else {
+          mode = "sunny";
+          label = "맑음 ☀️";
+          cloudCount = code === 1 ? 2 : 0;
+        }
+
+        // 미세먼지 배지 텍스트 및 스타일
+        let dustText = "";
+        let dustClass = "";
+        if (pm10 > 0) {
+          if (pm10 >= 151) {
+            dustText = `미세먼지 매우 나쁨 (${pm10}㎍/㎥)`;
+            dustClass = "dust-very-bad";
+          } else if (pm10 >= 81) {
+            dustText = `미세먼지 나쁨 (${pm10}㎍/㎥)`;
+            dustClass = "dust-bad";
+          } else if (pm10 >= 31) {
+            dustText = `미세먼지 보통 (${pm10}㎍/㎥)`;
+          } else {
+            dustText = `미세먼지 좋음 (${pm10}㎍/㎥)`;
+          }
+        }
+
+        // 배지 렌더링
+        weatherBar.innerHTML = "";
+        const pill1 = document.createElement("span");
+        pill1.className = "weather-pill";
+        pill1.textContent = `${label}${maxTemp !== null ? ` · ${Math.round(maxTemp)}°C` : ""}`;
+        weatherBar.appendChild(pill1);
+
+        if (dustText) {
+          const pill2 = document.createElement("span");
+          pill2.className = `weather-pill ${dustClass}`;
+          pill2.textContent = dustText;
+          weatherBar.appendChild(pill2);
+        }
+
+        applyWeatherVisual({ mode, amount, cloudCount, pm10 });
+      } catch (e) {
+        weatherBar.innerHTML = `<span class="weather-pill">날씨 연결 실패</span>`;
+        applyWeatherVisual({ mode: "sunny", amount: 0, cloudCount: 1, pm10: 0 });
       }
     }
 
-    // 연도: 띠 동물 무늬 (양력 연도 기준)
-    function setYearPattern(year) {
-      const animals = ["🐭","🐮","🐯","🐰","🐲","🐍","🐴","🐑","🐵","🐔","🐶","🐷"];
-      const animal = animals[(year - 4) % 12];
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><text x="25" y="55" font-size="32" opacity="0.35">${animal}</text></svg>`;
-      document.body.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-      return `${year}년 ${animal}`;
+    // ── 급식 정보 표시 및 API 호출 ──
+    function showMessage(text) {
+      resultEl.innerHTML = "";
+      const div = document.createElement("div");
+      div.className = "message";
+      div.textContent = text;
+      resultEl.appendChild(div);
     }
 
-    // WMO 날씨 코드 → 이름과 배경색
-    function describeWeather(code) {
-      if (code <= 1) return ["☀️ 맑음", "#ffd86b"];
-      if (code <= 48) return ["☁️ 흐림/안개", "#b8c2cc"];
-      if (code <= 67 || (code >= 80 && code <= 82)) return ["🌧️ 비", "#6f95c4"];
-      if (code <= 86) return ["❄️ 눈", "#dcefff"];
-      return ["⛈️ 뇌우", "#77709a"];
-    }
+    function renderMeal(dateStr, menus, calInfo) {
+      resultEl.innerHTML = "";
 
-    async function loadTheme(date, requestId) {
-      const yearLabel = setYearPattern(Number(date.slice(0, 4)));
-      document.body.style.backgroundColor = "#eef2f7";
-      themeText.textContent = yearLabel + " · 날씨 확인 중…";
+      const header = document.createElement("div");
+      header.className = "meal-header";
 
-      // 오늘부터 며칠 떨어진 날짜인지 계산
-      const days = (new Date(date) - new Date(koreaToday())) / 86400000;
-      if (days > 15) {
-        themeText.textContent = yearLabel + " · 아직 날씨 예보가 없어요.";
-        return;
+      const title = document.createElement("span");
+      title.className = "meal-title";
+      const [, m, d] = dateStr.split("-");
+      title.textContent = `${Number(m)}월 ${Number(d)}일 중식`;
+
+      const badge = document.createElement("span");
+      badge.className = "calorie-badge";
+      badge.textContent = calInfo || "칼로리 정보 없음";
+
+      header.append(title, badge);
+      resultEl.appendChild(header);
+
+      const ul = document.createElement("ul");
+      ul.className = "menu-list";
+      for (const item of menus) {
+        const li = document.createElement("li");
+        li.textContent = item;
+        ul.appendChild(li);
       }
+      resultEl.appendChild(ul);
+    }
 
-      // 오래전 날짜는 과거 기록 API, 나머지는 예보 API
-      const base = days < -90
-        ? "https://archive-api.open-meteo.com/v1/archive?"
-        : "https://api.open-meteo.com/v1/forecast?";
+    async function loadMeal(dateStr) {
+      if (!dateStr) return;
+      showMessage("급식 정보를 불러오는 중…");
+
+      const ymd = dateStr.replaceAll("-", "");
       const params = new URLSearchParams({
-        latitude: "37.48",
-        longitude: "126.93",
-        daily: "weather_code",
-        timezone: "Asia/Seoul",
-        start_date: date,
-        end_date: date,
+        Type: "json",
+        ATPT_OFCDC_SC_CODE: OFFICE_CODE,
+        SD_SCHUL_CODE: SCHOOL_CODE,
+        MMEAL_SC_CODE: MEAL_CODE,
+        MLSV_YMD: ymd,
       });
 
       try {
-        const data = await getJson(base + params);
-        if (requestId !== latestRequest) return;
-        const code = data.daily?.weather_code?.[0];
-        if (code == null) throw new Error("자료 없음");
-        const [name, color] = describeWeather(code);
-        document.body.style.backgroundColor = color;
-        themeText.textContent = yearLabel + " · " + name;
+        const response = await fetch(`${NEIS_API}?${params.toString()}`);
+        if (!response.ok) throw new Error("네트워크 오류");
+        const data = await response.json();
+
+        if (!data.mealServiceDietInfo) {
+          if (data.RESULT && data.RESULT.CODE === "INFO-200") {
+            showMessage("선택한 날짜에는 급식이 없습니다.");
+          } else {
+            showMessage("급식 정보를 가져올 수 없습니다.");
+          }
+          return;
+        }
+
+        const row = data.mealServiceDietInfo[1].row[0];
+        const menus = row.DDISH_NM
+          .split("<br/>")
+          .map(item => item.replace(/\([0-9.\s]*\)/g, "").trim())
+          .filter(Boolean);
+
+        renderMeal(dateStr, menus, row.CAL_INFO);
       } catch (error) {
-        if (requestId !== latestRequest) return;
-        themeText.textContent = yearLabel + " · 날씨를 불러오지 못했어요.";
+        showMessage("나이스 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       }
     }
 
-    function update() {
-      const requestId = ++latestRequest;
-      const date = dateInput.value;
-      if (!date) {
-        menuList.replaceChildren();
-        themeText.textContent = "";
-        statusText.textContent = "날짜를 선택해 주세요.";
-        return;
-      }
-      // 급식과 날씨를 따로 불러와서, 하나가 실패해도 다른 하나는 보이게 함
-      loadMeal(date, requestId);
-      loadTheme(date, requestId);
+    function updateAll(dateStr) {
+      if (!dateStr) return;
+      loadMeal(dateStr);
+      loadWeather(dateStr);
     }
 
-    dateInput.value = koreaToday();
-    dateInput.addEventListener("change", update);
-    update();
+    // 이벤트 연결
+    datePicker.addEventListener("change", () => updateAll(datePicker.value));
+    prevBtn.addEventListener("click", () => {
+      datePicker.value = shiftDate(datePicker.value, -1);
+      updateAll(datePicker.value);
+    });
+    nextBtn.addEventListener("click", () => {
+      datePicker.value = shiftDate(datePicker.value, 1);
+      updateAll(datePicker.value);
+    });
+    todayBtn.addEventListener("click", () => {
+      datePicker.value = getKstDateString();
+      updateAll(datePicker.value);
+    });
+
+    // 첫 화면 로드
+    datePicker.value = getKstDateString();
+    updateAll(datePicker.value);
   </script>
 </body>
 </html>

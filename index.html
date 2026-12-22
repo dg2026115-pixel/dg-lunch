@@ -185,12 +185,43 @@
       flex: 1;
       max-width: 170px;
       padding: 8px 10px;
-      border: 1px solid var(--border);
+      border: 2px solid var(--border);
       border-radius: 8px;
       font-size: 0.95rem;
       font-family: inherit;
       text-align: center;
       background: #fff;
+      font-weight: 600;
+      transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* 미세먼지 나쁨일 때 날짜 입력창 기본 경고 */
+    body.dust-bad .date-controls input[type="date"] {
+      border-color: #f59e0b;
+      border-style: dashed;
+      background-color: #fffbeb;
+      color: #92400e;
+    }
+
+    body.dust-very-bad .date-controls input[type="date"] {
+      border-color: #ef4444;
+      border-style: dashed;
+      background-color: #fef2f2;
+      color: #991b1b;
+    }
+
+    /* 비 / 눈일 때 날짜 입력창 강조 (미세먼지와 겹쳐도 비·눈 색상을 유지) */
+    body.weather-rain .date-controls input[type="date"] {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+      color: #1e40af;
+    }
+
+    body.weather-snow .date-controls input[type="date"] {
+      border-color: #38bdf8;
+      background-color: #f0f9ff;
+      color: #0369a1;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
     }
 
     .meal-card {
@@ -205,6 +236,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 12px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
@@ -212,7 +244,49 @@
 
     .meal-title {
       font-weight: 700;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+      transition: all 0.3s ease;
+    }
+
+    /* 카드 안 날짜 제목 스타일 */
+    .meal-title.is-rain {
+      background: #dbeafe;
+      color: #1e40af;
+      border-color: #93c5fd;
+    }
+
+    .meal-title.is-snow {
+      background: #e0f2fe;
+      color: #0369a1;
+      border-color: #7dd3fc;
+      box-shadow: 0 2px 6px rgba(56, 189, 248, 0.25);
+    }
+
+    .meal-title.is-dust-bad {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px dashed #f59e0b;
+    }
+
+    .meal-title.is-dust-very-bad {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px dashed #ef4444;
+    }
+
+    /* 비·눈과 미세먼지 나쁨이 겹칠 때 테두리만 경고색 점선으로 표시 */
+    .meal-title.is-rain.is-dust-bad,
+    .meal-title.is-snow.is-dust-bad {
+      border: 1px dashed #f59e0b;
+    }
+
+    .meal-title.is-rain.is-dust-very-bad,
+    .meal-title.is-snow.is-dust-very-bad {
+      border: 1px dashed #ef4444;
     }
 
     .calorie-badge {
@@ -222,6 +296,7 @@
       font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
+      white-space: nowrap;
     }
 
     .menu-list {
@@ -298,15 +373,51 @@
     const nextBtn = document.getElementById("nextBtn");
     const todayBtn = document.getElementById("todayBtn");
 
+    let currentWeatherFlags = { mode: "sunny", dustLevel: "good" };
+    let lastRenderedMeal = null;
+
     // ── 날짜 유틸리티 ──
     function getKstDateString(date = new Date()) {
       return date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
     }
 
     function shiftDate(dateStr, days) {
-      const [y, m, d] = dateStr.split("-").map(Number);
+      const base = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getKstDateString();
+      const [y, m, d] = base.split("-").map(Number);
       const date = new Date(Date.UTC(y, m - 1, d + days));
       return date.toISOString().slice(0, 10);
+    }
+
+    // 카드 안의 날짜 제목 스타일 업데이트
+    function updateMealTitleStyle() {
+      const titleEl = resultEl.querySelector(".meal-title");
+      if (!titleEl || !lastRenderedMeal) return;
+
+      const [, m, d] = lastRenderedMeal.dateStr.split("-");
+      const baseText = `${Number(m)}월 ${Number(d)}일 중식`;
+
+      titleEl.className = "meal-title";
+      const prefixes = [];
+
+      if (currentWeatherFlags.mode === "rain") {
+        titleEl.classList.add("is-rain");
+        prefixes.push("🌧️");
+      } else if (currentWeatherFlags.mode === "snow") {
+        titleEl.classList.add("is-snow");
+        prefixes.push("❄️");
+      }
+
+      if (currentWeatherFlags.dustLevel === "very-bad") {
+        titleEl.classList.add("is-dust-very-bad");
+        prefixes.push("😷");
+      } else if (currentWeatherFlags.dustLevel === "bad") {
+        titleEl.classList.add("is-dust-bad");
+        prefixes.push("😷");
+      }
+
+      titleEl.textContent = prefixes.length > 0
+        ? `${prefixes.join("")} ${baseText}`
+        : baseText;
     }
 
     // ── 날씨 애니메이션 캔버스 (구름 / 비 / 눈) ──
@@ -355,7 +466,6 @@
       particles = [];
       let count = 0;
       if (mode === "rain") {
-        // 강수량(mm)에 비례해 빗줄기 수 조절 (최소 45 ~ 최대 260)
         count = Math.min(260, Math.max(45, Math.round(amount * 14)));
         for (let i = 0; i < count; i++) {
           particles.push({
@@ -367,7 +477,6 @@
           });
         }
       } else if (mode === "snow") {
-        // 적설량(cm)에 비례해 눈송이 수 조절 (최소 40 ~ 최대 220)
         count = Math.min(220, Math.max(40, Math.round(amount * 45)));
         for (let i = 0; i < count; i++) {
           particles.push({
@@ -385,14 +494,12 @@
     function animateWeather() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // 구름 그리기
       for (const c of clouds) {
         c.x += c.speed;
         if (c.x - 100 > canvas.width) c.x = -120;
         drawCloud(c);
       }
 
-      // 비 / 눈 그리기
       if (weatherState.mode === "rain") {
         ctx.strokeStyle = "rgba(219, 234, 254, 0.75)";
         ctx.lineWidth = 1.6;
@@ -427,33 +534,36 @@
       animId = requestAnimationFrame(animateWeather);
     }
 
-    // 배경 효과 적용 함수
     function applyWeatherVisual({ mode, amount, cloudCount, pm10 }) {
       if (animId) cancelAnimationFrame(animId);
 
-      // 배경 클래스 설정
-      document.body.className = `weather-${mode}`;
+      let dustLevel = "good";
+      if (pm10 >= 151) dustLevel = "very-bad";
+      else if (pm10 >= 81) dustLevel = "bad";
 
-      // 태양 표시 여부 (맑을 때만)
+      currentWeatherFlags = { mode, dustLevel };
+
+      document.body.className = `weather-${mode}`;
+      if (dustLevel === "very-bad") document.body.classList.add("dust-very-bad");
+      else if (dustLevel === "bad") document.body.classList.add("dust-bad");
+
+      updateMealTitleStyle();
+
       if (mode === "sunny") {
         sunEl.classList.add("show");
       } else {
         sunEl.classList.remove("show");
       }
 
-      // 미세먼지 흐림 효과 (PM10 기준)
       if (pm10 >= 151) {
-        // 매우 나쁨
-        dustOverlay.style.background = "rgba(160, 140, 100, 0.42)";
+        dustOverlay.style.background = "rgba(160, 140, 100, 0.45)";
         dustOverlay.style.backdropFilter = "blur(3.5px)";
       } else if (pm10 >= 81) {
-        // 나쁨
-        dustOverlay.style.background = "rgba(175, 160, 125, 0.25)";
-        dustOverlay.style.backdropFilter = "blur(1.8px)";
+        dustOverlay.style.background = "rgba(175, 160, 125, 0.28)";
+        dustOverlay.style.backdropFilter = "blur(2px)";
       } else if (pm10 >= 51) {
-        // 약간 뿌연 보통
-        dustOverlay.style.background = "rgba(180, 170, 145, 0.08)";
-        dustOverlay.style.backdropFilter = "blur(0.4px)";
+        dustOverlay.style.background = "rgba(180, 170, 145, 0.1)";
+        dustOverlay.style.backdropFilter = "blur(0.5px)";
       } else {
         dustOverlay.style.background = "rgba(180, 165, 130, 0)";
         dustOverlay.style.backdropFilter = "blur(0px)";
@@ -472,14 +582,13 @@
       const today = getKstDateString();
       const diffDays = (new Date(dateStr) - new Date(today)) / (1000 * 60 * 60 * 24);
 
-      // 너무 먼 미래(16일 초과)는 예보 제공 불가
       if (diffDays > 15) {
         weatherBar.innerHTML = `<span class="weather-pill">날씨 예보 범위 밖</span>`;
         applyWeatherVisual({ mode: "sunny", amount: 0, cloudCount: 2, pm10: 0 });
         return;
       }
 
-      const weatherUrl = diffDays < -5
+      const weatherUrl = diffDays < -60
         ? `https://archive-api.open-meteo.com/v1/archive?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,rain_sum,snowfall_sum,precipitation_sum,temperature_2m_max&timezone=Asia%2FSeoul`
         : `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,rain_sum,snowfall_sum,precipitation_sum,temperature_2m_max&timezone=Asia%2FSeoul`;
 
@@ -504,7 +613,6 @@
         const precip = Number(daily.precipitation_sum?.[0] ?? 0);
         const maxTemp = daily.temperature_2m_max?.[0];
 
-        // 미세먼지(PM10) 일평균 계산
         let pm10 = 0;
         if (dRes?.hourly?.pm10) {
           const valid = dRes.hourly.pm10.filter(v => v !== null && v !== undefined);
@@ -513,7 +621,6 @@
           }
         }
 
-        // 날씨 상태 분류 (WMO 코드 + 강수/적설량 기준)
         let mode = "sunny";
         let label = "맑음 ☀️";
         let amount = 0;
@@ -539,7 +646,6 @@
           cloudCount = code === 1 ? 2 : 0;
         }
 
-        // 미세먼지 배지 텍스트 및 스타일
         let dustText = "";
         let dustClass = "";
         if (pm10 > 0) {
@@ -556,7 +662,6 @@
           }
         }
 
-        // 배지 렌더링
         weatherBar.innerHTML = "";
         const pill1 = document.createElement("span");
         pill1.className = "weather-pill";
@@ -579,6 +684,7 @@
 
     // ── 급식 정보 표시 및 API 호출 ──
     function showMessage(text) {
+      lastRenderedMeal = null;
       resultEl.innerHTML = "";
       const div = document.createElement("div");
       div.className = "message";
@@ -587,6 +693,7 @@
     }
 
     function renderMeal(dateStr, menus, calInfo) {
+      lastRenderedMeal = { dateStr, menus, calInfo };
       resultEl.innerHTML = "";
 
       const header = document.createElement("div");
@@ -612,6 +719,8 @@
         ul.appendChild(li);
       }
       resultEl.appendChild(ul);
+
+      updateMealTitleStyle();
     }
 
     async function loadMeal(dateStr) {

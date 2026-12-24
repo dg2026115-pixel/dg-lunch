@@ -8,12 +8,24 @@
     body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; }
     .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
     button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+    #rankSection { margin-top: 32px; }
+    #rankSection h2 { font-size: 18px; margin-bottom: 12px; }
+    .rank-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; }
+    .rank-name { width: 140px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-bg { flex: 1; background: #f2f2f2; border-radius: 6px; height: 18px; overflow: hidden; }
+    .bar-fill { background: #ff6b81; height: 100%; border-radius: 6px; transition: width 0.3s ease; }
+    .rank-count { width: 32px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
   <h1>두근두근 급식실</h1>
   <p id="info">오늘 메뉴를 불러오는 중…</p>
   <div id="menus"></div>
+
+  <div id="rankSection" hidden>
+    <h2>오늘의 하트 순위</h2>
+    <div id="ranking"></div>
+  </div>
 
   <script>
     // 구글 시트 웹 앱 주소 (이 파일은 누구나 볼 수 있으니 이름이나 학번은 저장하지 않는다)
@@ -69,6 +81,52 @@
 
     let hearts = {};   // 시트에 저장된 메뉴별 하트 수
 
+    function drawRanking(menus) {
+      const section = document.getElementById("rankSection");
+      const box = document.getElementById("ranking");
+      section.hidden = false;
+      box.innerHTML = "";
+
+      const sorted = [...menus]
+        .map(menu => ({ menu, count: hearts[menu] || 0 }))
+        .sort((a, b) => b.count - a.count);
+
+      const max = Math.max(...sorted.map(item => item.count), 0);
+
+      if (max === 0) {
+        const empty = document.createElement("p");
+        empty.style.color = "#666";
+        empty.textContent = "아직 눌린 하트가 없습니다. 첫 하트를 눌러 보세요!";
+        box.append(empty);
+        return;
+      }
+
+      for (const { menu, count } of sorted) {
+        const row = document.createElement("div");
+        row.className = "rank-row";
+
+        const name = document.createElement("span");
+        name.className = "rank-name";
+        name.textContent = menu;
+        name.title = menu;
+
+        const barBg = document.createElement("div");
+        barBg.className = "bar-bg";
+
+        const barFill = document.createElement("div");
+        barFill.className = "bar-fill";
+        barFill.style.width = `${(count / max) * 100}%`;
+        barBg.append(barFill);
+
+        const countEl = document.createElement("span");
+        countEl.className = "rank-count";
+        countEl.textContent = count;
+
+        row.append(name, barBg, countEl);
+        box.append(row);
+      }
+    }
+
     function draw(day, menus) {
       const box = document.getElementById("menus");
       box.innerHTML = "";
@@ -88,6 +146,7 @@
         row.append(button);
         box.append(row);
       }
+      drawRanking(menus);
     }
 
     getMeal().then(async meal => {

@@ -6,7 +6,7 @@
   <title>두근두근 당곡고등학교 급식실</title>
   <style>
     :root {
-      --card: rgba(255, 255, 255, 0.88);
+      --card: rgba(255, 255, 255, 0.92);
       --text: #1f2937;
       --muted: #4b5563;
       --primary: #2563eb;
@@ -99,24 +99,6 @@
       transition: background 0.8s ease, backdrop-filter 0.8s ease;
     }
 
-    /* 시트 오류 안내 */
-    #sheetNotice {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      margin: 0 0 12px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: rgba(254, 226, 226, 0.95);
-      color: #b91c1c;
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-align: center;
-    }
-    #sheetNotice:empty {
-      display: none;
-    }
-
     /* 메인 카드 */
     .container {
       position: relative;
@@ -128,6 +110,21 @@
       border-radius: 18px;
       padding: 24px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    /* 시트 오류 안내 */
+    #sheetNotice {
+      margin: 0 0 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    #sheetNotice:empty {
+      display: none;
     }
 
     header {
@@ -161,81 +158,4 @@
       font-weight: 600;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .weather-pill.dust-bad {
-      background: #fef3c7;
-      border-color: #f59e0b;
-      color: #92400e;
-    }
-
-    .weather-pill.dust-very-bad {
-      background: #fee2e2;
-      border-color: #ef4444;
-      color: #991b1b;
-    }
-
-    .date-controls {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-    }
-
-    .date-controls button {
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      border-radius: 8px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-
-    .date-controls button:hover {
-      background: #f9fafb;
-    }
-
-    .date-controls input[type="date"] {
-      flex: 1;
-      min-width: 145px;
-      max-width: 170px;
-      padding: 8px 10px;
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-family: inherit;
-      text-align: center;
-      background: #fff;
-      font-weight: 600;
-      transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    /* 미세먼지 나쁨일 때 날짜 입력창 기본 경고 */
-    body.dust-bad .date-controls input[type="date"] {
-      border-color: #f59e0b;
-      border-style: dashed;
-      background-color: #fffbeb;
-      color: #92400e;
-    }
-
-    body.dust-very-bad .date-controls input[type="date"] {
-      border-color: #ef4444;
-      border-style: dashed;
-      background-color: #fef2f2;
-      color: #991b1b;
-    }
-
-    /* 비 / 눈일 때 날짜 입력창 강조 */
-    body.weather-rain .date-controls input[type="date"] {
-      border-color: #3b82f6;
-      background-color: #eff6ff;
-      color: #1e40af;
-    }
-
-    body.weather-snow .date-controls input[type="date"] {
+      background: rgba(255

@@ -156,6 +156,16 @@
       const result = await callSheet({ date: meal.day });
       hearts = result.counts;
       draw(meal.day, meal.menus);
+
+      // 3초마다 시트에서 최신 하트 수를 다시 불러와 새로고침
+      setInterval(async () => {
+        if (document.body.inert) return;
+        const latest = await callSheet({ date: meal.day });
+        if (latest.ok) {
+          hearts = latest.counts;
+          draw(meal.day, meal.menus);
+        }
+      }, 3000);
     }).catch(() => { document.getElementById("info").textContent = "나이스에 연결하지 못했습니다. 잠시 뒤 새로고침하세요."; });
   </script>
 </body>

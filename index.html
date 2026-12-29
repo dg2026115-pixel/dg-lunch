@@ -3,170 +3,1045 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>두근두근 급식실</title>
+  <title>두근두근 당곡고등학교 급식실</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; }
-    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
-    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
-    #rankSection { margin-top: 32px; }
-    #rankSection h2 { font-size: 18px; margin-bottom: 12px; }
-    .rank-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; }
-    .rank-name { width: 140px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .bar-bg { flex: 1; background: #f2f2f2; border-radius: 6px; height: 18px; overflow: hidden; }
-    .bar-fill { background: #ff6b81; height: 100%; border-radius: 6px; transition: width 0.3s ease; }
-    .rank-count { width: 32px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    :root {
+      --card: rgba(255, 255, 255, 0.92);
+      --text: #1f2937;
+      --muted: #4b5563;
+      --primary: #2563eb;
+      --border: rgba(229, 231, 235, 0.9);
+      --heart: #ff6b81;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 40px;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      line-height: 1.5;
+      background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 100%);
+      transition: background 0.8s ease;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 날씨별 배경 그라데이션 */
+    body.weather-sunny {
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 55%, #fef9c3 100%);
+    }
+    body.weather-cloudy {
+      background: linear-gradient(180deg, #94a3b8 0%, #cbd5e1 60%, #e2e8f0 100%);
+    }
+    body.weather-rain {
+      background: linear-gradient(180deg, #475569 0%, #64748b 55%, #94a3b8 100%);
+    }
+    body.weather-snow {
+      background: linear-gradient(180deg, #64748b 0%, #cbd5e1 60%, #f1f5f9 100%);
+    }
+
+    /* 배경 날씨 캔버스 및 요소 레이어 */
+    #weather-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    #weather-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 태양 */
+    .sun {
+      position: fixed;
+      top: 40px;
+      right: 12%;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff7ad 0%, #fde047 45%, #f59e0b 100%);
+      box-shadow: 0 0 60px 25px rgba(253, 224, 71, 0.65);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .sun.show {
+      opacity: 1;
+      transform: scale(1);
+      animation: sunPulse 5s ease-in-out infinite;
+    }
+
+    @keyframes sunPulse {
+      0%, 100% { box-shadow: 0 0 55px 22px rgba(253, 224, 71, 0.6); }
+      50% { box-shadow: 0 0 80px 34px rgba(253, 224, 71, 0.85); }
+    }
+
+    /* 미세먼지 안개 오버레이 */
+    #dust-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: rgba(180, 165, 130, 0);
+      backdrop-filter: blur(0px);
+      transition: background 0.8s ease, backdrop-filter 0.8s ease;
+    }
+
+    /* 메인 카드 */
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    /* 시트 오류 안내 */
+    #sheetNotice {
+      margin: 0 0 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    #sheetNotice:empty {
+      display: none;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* 날씨 정보 배지 */
+    .weather-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 16px;
+      min-height: 28px;
+    }
+
+    .weather-pill {
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .weather-pill.dust-bad {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .weather-pill.dust-very-bad {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    .date-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .date-controls button {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .date-controls button:hover {
+      background: #f3f4f6;
+    }
+
+    .date-controls input[type="date"] {
+      flex: 1;
+      min-width: 145px;
+      max-width: 170px;
+      padding: 8px 10px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      text-align: center;
+      background: #fff;
+      font-weight: 600;
+      transition: border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    body.dust-bad .date-controls input[type="date"] {
+      border-color: #f59e0b;
+      border-style: dashed;
+      background-color: #fffbeb;
+      color: #92400e;
+    }
+
+    body.dust-very-bad .date-controls input[type="date"] {
+      border-color: #ef4444;
+      border-style: dashed;
+      background-color: #fef2f2;
+      color: #991b1b;
+    }
+
+    body.weather-rain .date-controls input[type="date"] {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+      color: #1e40af;
+    }
+
+    body.weather-snow .date-controls input[type="date"] {
+      border-color: #38bdf8;
+      background-color: #f0f9ff;
+      color: #0369a1;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    .meal-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.78);
+      min-height: 140px;
+    }
+
+    .meal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meal-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    .meal-title.is-rain {
+      background: #dbeafe;
+      color: #1e40af;
+      border-color: #93c5fd;
+    }
+
+    .meal-title.is-snow {
+      background: #e0f2fe;
+      color: #0369a1;
+      border-color: #7dd3fc;
+    }
+
+    .meal-title.is-dust-bad {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px dashed #f59e0b;
+    }
+
+    .meal-title.is-dust-very-bad {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px dashed #ef4444;
+    }
+
+    .meal-title.is-rain.is-dust-bad,
+    .meal-title.is-snow.is-dust-bad {
+      border: 1px dashed #f59e0b;
+    }
+
+    .meal-title.is-rain.is-dust-very-bad,
+    .meal-title.is-snow.is-dust-very-bad {
+      border: 1px dashed #ef4444;
+    }
+
+    .calorie-badge {
+      background: #dbeafe;
+      color: var(--primary);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .menu-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .menu-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed rgba(156, 163, 175, 0.5);
+      font-size: 1rem;
+    }
+
+    .menu-list li:last-child {
+      border-bottom: none;
+    }
+
+    .menu-name {
+      flex: 1;
+    }
+
+    .heart-btn {
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #fecdd3;
+      background: #fff;
+      color: #e11d48;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    .heart-btn:hover:not(:disabled) {
+      background: #fff1f2;
+    }
+
+    .heart-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .heart-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .message {
+      text-align: center;
+      color: var(--muted);
+      padding: 32px 12px;
+      font-size: 0.95rem;
+    }
+
+    /* 하트 순위 영역 */
+    #rankSection {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    #rankSection h2 {
+      font-size: 1.05rem;
+      margin: 0 0 12px;
+    }
+
+    .rank-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+
+    .rank-name {
+      width: 130px;
+      flex-shrink: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-bg {
+      flex: 1;
+      background: rgba(229, 231, 235, 0.8);
+      border-radius: 6px;
+      height: 16px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      background: var(--heart);
+      height: 100%;
+      border-radius: 6px;
+      transition: width 0.3s ease;
+    }
+
+    .rank-count {
+      width: 32px;
+      text-align: right;
+      flex-shrink: 0;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-empty {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 8px 0;
+    }
   </style>
 </head>
 <body>
-  <h1>두근두근 급식실</h1>
-  <p id="info">오늘 메뉴를 불러오는 중…</p>
-  <div id="menus"></div>
-
-  <div id="rankSection" hidden>
-    <h2>오늘의 하트 순위</h2>
-    <div id="ranking"></div>
+  <div id="weather-layer">
+    <div class="sun" id="sun"></div>
+    <canvas id="weather-canvas"></canvas>
   </div>
+  <div id="dust-overlay"></div>
+
+  <main class="container">
+    <p id="sheetNotice"></p>
+
+    <header>
+      <h1>두근두근 당곡고 급식실</h1>
+      <p class="subtitle">날씨를 확인하고 좋아하는 메뉴에 하트를 눌러 주세요</p>
+    </header>
+
+    <div class="weather-bar" id="weatherBar">
+      <span class="weather-pill">날씨 불러오는 중…</span>
+    </div>
+
+    <div class="date-controls">
+      <button type="button" id="prevBtn" aria-label="이전 날짜">이전</button>
+      <input type="date" id="datePicker" aria-label="날짜 선택">
+      <button type="button" id="nextBtn" aria-label="다음 날짜">다음</button>
+      <button type="button" id="todayBtn">오늘</button>
+    </div>
+
+    <section class="meal-card" id="result">
+      <div class="message">급식 정보를 불러오는 중…</div>
+    </section>
+
+    <section id="rankSection" hidden>
+      <h2 id="rankTitle">하트 순위</h2>
+      <div id="ranking"></div>
+    </section>
+  </main>
 
   <script>
-    // 구글 시트 웹 앱 주소 (이 파일은 누구나 볼 수 있으니 이름이나 학번은 저장하지 않는다)
-    const SHEET_URL = "https://script.google.com/macros/s/AKfycbyMvtQI3Z0bL3BbrLqXAA58TftrichSx2xdio-mHefejfqHrleN0HyxrY34e8CyAxhEQA/exec";
+    (function () {
+      const SHEET_URL = "https://script.google.com/macros/s/AKfycbyMvtQI3Z0bL3BbrLqXAA58TftrichSx2xdio-mHefejfqHrleN0HyxrY34e8CyAxhEQA/exec";
+      const NEIS_API = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+      const OFFICE_CODE = "B10";
+      const SCHOOL_CODE = "7010073";
+      const MEAL_CODE = "2";
+      const LAT = 37.4945;
+      const LON = 126.9351;
 
-    // 시트와 주고받는 함수. 연결하지 못하면 화면 맨 위에 빨간 글씨로 알려 준다
-    //   저장: await callSheet({ date: 급식 날짜 여덟 자리, menu: 메뉴 이름 })
-    //   읽기: (await callSheet({ date: 급식 날짜 여덟 자리 })).counts  →  { 메뉴 이름: 하트 수 }
-    async function callSheet(values) {
-      const notice = document.getElementById("sheetNotice") || document.createElement("p");
-      notice.id = "sheetNotice";
-      notice.style = "color: #c00; background: #fff; position: sticky; top: 0; margin: 0;";
-      document.body.prepend(notice);
-      if (values.menu) { notice.textContent = ""; document.body.inert = true; }   // 저장하는 동안 두 번 눌리지 않게 잠근다
-      let result;
-      try {
-        result = await (await fetch(SHEET_URL + "?" + new URLSearchParams(values))).json();
-      } catch (e) {
-        result = { ok: false, error: "시트에 연결하지 못했습니다. SHEET_URL과 웹 앱 권한(모든 사용자)을 확인하세요." };
-      }
-      if (values.menu) document.body.inert = false;
-      if (!result.ok) notice.textContent = "⚠️ " + result.error;
-      return { counts: {}, ...result };
-    }
+      const datePicker = document.getElementById("datePicker");
+      const resultEl = document.getElementById("result");
+      const weatherBar = document.getElementById("weatherBar");
+      const sunEl = document.getElementById("sun");
+      const dustOverlay = document.getElementById("dust-overlay");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const todayBtn = document.getElementById("todayBtn");
+      const rankSection = document.getElementById("rankSection");
+      const rankTitle = document.getElementById("rankTitle");
+      const rankingEl = document.getElementById("ranking");
+      const noticeEl = document.getElementById("sheetNotice");
 
-    const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo";
-    const DAY = 24 * 60 * 60 * 1000;
-    const ymd = date => date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).replaceAll("-", "");
+      let currentWeatherFlags = { mode: "sunny", dustLevel: "good" };
+      let lastRenderedMeal = null;
+      let hearts = {};
+      let currentYmd = "";
+      let activeRequestId = 0;
+      let isSavingHeart = false;
 
-    // 오늘 급식을 찾는다. 오늘 급식이 없으면(주말 · 방학) 1주씩 거슬러 올라가 가장 최근 급식을 찾는다
-    async function getMeal() {
-      for (let week = 0; week < 15; week++) {
-        const end = new Date(Date.now() - 7 * week * DAY);
-        const params = new URLSearchParams({
-          Type: "json", ATPT_OFCDC_SC_CODE: "B10", SD_SCHUL_CODE: "7010073", MMEAL_SC_CODE: "2",
-          MLSV_FROM_YMD: ymd(new Date(end.getTime() - 6 * DAY)), MLSV_TO_YMD: ymd(end),
-        });
-        const data = await (await fetch(NEIS + "?" + params)).json();
-        if (!data.mealServiceDietInfo) continue;                // 이 주에는 급식이 없다
-        const row = data.mealServiceDietInfo[1].row.at(-1);     // 날짜순으로 오므로 마지막 줄이 가장 최근
-        // 메뉴는 <br/>로 이어져 온다. 나누고, 뒤의 (알레르기 번호)를 지운다
-        const menus = row.DDISH_NM.split("<br/>").map(item => item.replace(/\([0-9.\s]*\)/g, "").trim()).filter(item => item);
-        return { day: row.MLSV_YMD, menus: menus };
-      }
-      return null;
-    }
-
-    // 화면에 보일 안내: 오늘 급식이 아니면 며칠 급식인지 알려 준다
-    function label(day) {
-      const date = `${Number(day.slice(4, 6))}월 ${Number(day.slice(6, 8))}일`;
-      return day === ymd(new Date()) ? `오늘(${date}) 점심입니다.` : `오늘은 급식이 없어 최근 급식(${date})을 보여 줍니다.`;
-    }
-
-    let hearts = {};   // 시트에 저장된 메뉴별 하트 수
-
-    function drawRanking(menus) {
-      const section = document.getElementById("rankSection");
-      const box = document.getElementById("ranking");
-      section.hidden = false;
-      box.innerHTML = "";
-
-      const sorted = [...menus]
-        .map(menu => ({ menu, count: hearts[menu] || 0 }))
-        .sort((a, b) => b.count - a.count);
-
-      const max = Math.max(...sorted.map(item => item.count), 0);
-
-      if (max === 0) {
-        const empty = document.createElement("p");
-        empty.style.color = "#666";
-        empty.textContent = "아직 눌린 하트가 없습니다. 첫 하트를 눌러 보세요!";
-        box.append(empty);
-        return;
+      // ── 날짜 유틸리티 ──
+      function getKstDateString(date = new Date()) {
+        try {
+          return date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+        } catch (e) {
+          const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+          return kst.toISOString().slice(0, 10);
+        }
       }
 
-      for (const { menu, count } of sorted) {
-        const row = document.createElement("div");
-        row.className = "rank-row";
-
-        const name = document.createElement("span");
-        name.className = "rank-name";
-        name.textContent = menu;
-        name.title = menu;
-
-        const barBg = document.createElement("div");
-        barBg.className = "bar-bg";
-
-        const barFill = document.createElement("div");
-        barFill.className = "bar-fill";
-        barFill.style.width = `${(count / max) * 100}%`;
-        barBg.append(barFill);
-
-        const countEl = document.createElement("span");
-        countEl.className = "rank-count";
-        countEl.textContent = count;
-
-        row.append(name, barBg, countEl);
-        box.append(row);
+      function shiftDate(dateStr, days) {
+        const base = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr : getKstDateString();
+        const [y, m, d] = base.split("-").map(Number);
+        const date = new Date(Date.UTC(y, m - 1, d + days));
+        return date.toISOString().slice(0, 10);
       }
-    }
 
-    function draw(day, menus) {
-      const box = document.getElementById("menus");
-      box.innerHTML = "";
-      for (const menu of menus) {
-        const row = document.createElement("div");
-        row.className = "row";
-        row.innerHTML = `<span>${menu}</span>`;
-        const button = document.createElement("button");
-        button.textContent = `❤️ ${hearts[menu] || 0}`;
-        button.onclick = async () => {
-          const result = await callSheet({ date: day, menu });
-          if (result.ok) {
-            hearts = result.counts;
-            draw(day, menus);
+      // ── 구글 시트 통신 ──
+      async function callSheet(values) {
+        try {
+          const res = await fetch(SHEET_URL + "?" + new URLSearchParams(values));
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const result = await res.json();
+          if (!result.ok) {
+            noticeEl.textContent = "⚠️ " + (result.error || "시트 응답 오류가 발생했습니다.");
+          } else {
+            noticeEl.textContent = "";
           }
-        };
-        row.append(button);
-        box.append(row);
+          return { counts: {}, ...result };
+        } catch (e) {
+          noticeEl.textContent = "⚠️ 시트에 연결하지 못했습니다. 인터넷 연결과 웹 앱 권한(모든 사용자)을 확인하세요.";
+          return { ok: false, counts: {} };
+        }
       }
-      drawRanking(menus);
-    }
 
-    getMeal().then(async meal => {
-      const info = document.getElementById("info");
-      if (!meal) { info.textContent = "급식을 찾지 못했습니다."; return; }
-      info.textContent = label(meal.day) + " 좋아하는 메뉴에 하트를 눌러 주세요.";
-      const result = await callSheet({ date: meal.day });
-      hearts = result.counts;
-      draw(meal.day, meal.menus);
+      // ── 날짜 제목 스타일 업데이트 ──
+      function updateMealTitleStyle() {
+        const titleEl = resultEl.querySelector(".meal-title");
+        if (!titleEl || !lastRenderedMeal) return;
 
-      // 3초마다 시트에서 최신 하트 수를 다시 불러와 새로고침
+        const [, m, d] = lastRenderedMeal.dateStr.split("-");
+        const baseText = `${Number(m)}월 ${Number(d)}일 중식`;
+
+        titleEl.className = "meal-title";
+        const prefixes = [];
+
+        if (currentWeatherFlags.mode === "rain") {
+          titleEl.classList.add("is-rain");
+          prefixes.push("🌧️");
+        } else if (currentWeatherFlags.mode === "snow") {
+          titleEl.classList.add("is-snow");
+          prefixes.push("❄️");
+        }
+
+        if (currentWeatherFlags.dustLevel === "very-bad") {
+          titleEl.classList.add("is-dust-very-bad");
+          prefixes.push("😷");
+        } else if (currentWeatherFlags.dustLevel === "bad") {
+          titleEl.classList.add("is-dust-bad");
+          prefixes.push("😷");
+        }
+
+        titleEl.textContent = prefixes.length > 0
+          ? `${prefixes.join("")} ${baseText}`
+          : baseText;
+      }
+
+      // ── 날씨 애니메이션 캔버스 ──
+      const canvas = document.getElementById("weather-canvas");
+      const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      let animId = null;
+      let particles = [];
+      let clouds = [];
+      let weatherState = { mode: "sunny", intensity: 0, cloudCount: 0 };
+
+      function resizeCanvas() {
+        if (!canvas) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function createClouds(count) {
+        clouds = [];
+        for (let i = 0; i < count; i++) {
+          clouds.push({
+            x: Math.random() * (canvas.width || 800),
+            y: Math.random() * ((canvas.height || 600) * 0.45),
+            scale: 0.7 + Math.random() * 1.1,
+            speed: 0.25 + Math.random() * 0.45,
+            opacity: 0.55 + Math.random() * 0.35
+          });
+        }
+      }
+
+      function drawCloud(c) {
+        if (!ctx) return;
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(c.scale, c.scale);
+        ctx.fillStyle = `rgba(255, 255, 255, ${c.opacity})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.arc(28, -12, 34, 0, Math.PI * 2);
+        ctx.arc(62, -2, 26, 0, Math.PI * 2);
+        ctx.arc(32, 12, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function createParticles(mode, amount) {
+        particles = [];
+        const w = canvas.width || 800;
+        const h = canvas.height || 600;
+        if (mode === "rain") {
+          const count = Math.min(260, Math.max(45, Math.round(amount * 14)));
+          for (let i = 0; i < count; i++) {
+            particles.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              len: 12 + Math.random() * 18,
+              speed: 7 + Math.random() * 7 + Math.min(6, amount * 0.25),
+              drift: -1.5
+            });
+          }
+        } else if (mode === "snow") {
+          const count = Math.min(220, Math.max(40, Math.round(amount * 45)));
+          for (let i = 0; i < count; i++) {
+            particles.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              r: 2 + Math.random() * 4,
+              speed: 0.9 + Math.random() * 1.8 + Math.min(1.5, amount * 0.2),
+              drift: Math.random() * 1.4 - 0.7,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+      }
+
+      function animateWeather() {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (const c of clouds) {
+          c.x += c.speed;
+          if (c.x - 100 > canvas.width) c.x = -120;
+          drawCloud(c);
+        }
+
+        if (weatherState.mode === "rain") {
+          ctx.strokeStyle = "rgba(219, 234, 254, 0.75)";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (const p of particles) {
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x + p.drift, p.y + p.len);
+            p.x += p.drift;
+            p.y += p.speed;
+            if (p.y > canvas.height) {
+              p.y = -p.len;
+              p.x = Math.random() * (canvas.width + 60);
+            }
+          }
+          ctx.stroke();
+        } else if (weatherState.mode === "snow") {
+          ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+          for (const p of particles) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            p.phase += 0.02;
+            p.x += Math.sin(p.phase) * 0.6 + p.drift * 0.3;
+            p.y += p.speed;
+            if (p.y > canvas.height) {
+              p.y = -10;
+              p.x = Math.random() * canvas.width;
+            }
+          }
+        }
+
+        animId = requestAnimationFrame(animateWeather);
+      }
+
+      function applyWeatherVisual({ mode, amount, cloudCount, pm10 }) {
+        try {
+          if (animId) cancelAnimationFrame(animId);
+
+          let dustLevel = "good";
+          if (pm10 >= 151) dustLevel = "very-bad";
+          else if (pm10 >= 81) dustLevel = "bad";
+
+          currentWeatherFlags = { mode, dustLevel };
+
+          document.body.className = `weather-${mode}`;
+          if (dustLevel === "very-bad") document.body.classList.add("dust-very-bad");
+          else if (dustLevel === "bad") document.body.classList.add("dust-bad");
+
+          updateMealTitleStyle();
+
+          if (mode === "sunny") sunEl.classList.add("show");
+          else sunEl.classList.remove("show");
+
+          if (pm10 >= 151) {
+            dustOverlay.style.background = "rgba(160, 140, 100, 0.45)";
+            dustOverlay.style.backdropFilter = "blur(3.5px)";
+          } else if (pm10 >= 81) {
+            dustOverlay.style.background = "rgba(175, 160, 125, 0.28)";
+            dustOverlay.style.backdropFilter = "blur(2px)";
+          } else if (pm10 >= 51) {
+            dustOverlay.style.background = "rgba(180, 170, 145, 0.1)";
+            dustOverlay.style.backdropFilter = "blur(0.5px)";
+          } else {
+            dustOverlay.style.background = "rgba(180, 165, 130, 0)";
+            dustOverlay.style.backdropFilter = "blur(0px)";
+          }
+
+          weatherState = { mode, intensity: amount, cloudCount };
+          createClouds(cloudCount);
+          createParticles(mode, amount);
+          animateWeather();
+        } catch (e) {
+          // 캔버스 오류 시에도 급식 카드는 유지
+        }
+      }
+
+      // ── 날씨 & 미세먼지 조회 ──
+      async function loadWeather(dateStr) {
+        weatherBar.innerHTML = `<span class="weather-pill">날씨 불러오는 중…</span>`;
+
+        const today = getKstDateString();
+        const diffDays = (new Date(dateStr) - new Date(today)) / (1000 * 60 * 60 * 24);
+
+        if (diffDays > 15) {
+          weatherBar.innerHTML = `<span class="weather-pill">날씨 예보 범위 밖</span>`;
+          applyWeatherVisual({ mode: "sunny", amount: 0, cloudCount: 2, pm10: 0 });
+          return;
+        }
+
+        const weatherUrl = diffDays < -60
+          ? `https://archive-api.open-meteo.com/v1/archive?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,rain_sum,snowfall_sum,precipitation_sum,temperature_2m_max&timezone=Asia%2FSeoul`
+          : `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&daily=weather_code,rain_sum,snowfall_sum,precipitation_sum,temperature_2m_max&timezone=Asia%2FSeoul`;
+
+        const dustUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&start_date=${dateStr}&end_date=${dateStr}&hourly=pm10&timezone=Asia%2FSeoul`;
+
+        try {
+          const [wRes, dRes] = await Promise.all([
+            fetch(weatherUrl).then(r => (r.ok ? r.json() : null)).catch(() => null),
+            fetch(dustUrl).then(r => (r.ok ? r.json() : null)).catch(() => null)
+          ]);
+
+          const daily = wRes && wRes.daily;
+          if (!daily || !daily.weather_code || daily.weather_code[0] === null) {
+            weatherBar.innerHTML = `<span class="weather-pill">날씨 정보 없음</span>`;
+            applyWeatherVisual({ mode: "sunny", amount: 0, cloudCount: 1, pm10: 0 });
+            return;
+          }
+
+          const code = daily.weather_code[0];
+          const rain = Number((daily.rain_sum && daily.rain_sum[0]) || 0);
+          const snow = Number((daily.snowfall_sum && daily.snowfall_sum[0]) || 0);
+          const precip = Number((daily.precipitation_sum && daily.precipitation_sum[0]) || 0);
+          const maxTemp = daily.temperature_2m_max ? daily.temperature_2m_max[0] : null;
+
+          let pm10 = 0;
+          if (dRes && dRes.hourly && dRes.hourly.pm10) {
+            const valid = dRes.hourly.pm10.filter(v => v !== null && v !== undefined);
+            if (valid.length > 0) {
+              pm10 = Math.round(valid.reduce((a, b) => a + b, 0) / valid.length);
+            }
+          }
+
+          let mode = "sunny";
+          let label = "맑음 ☀️";
+          let amount = 0;
+          let cloudCount = 1;
+
+          if (snow > 0 || [71, 73, 75, 77, 85, 86].includes(code)) {
+            mode = "snow";
+            amount = Math.max(snow, 0.5);
+            label = `눈 ${snow > 0 ? snow.toFixed(1) + "cm" : ""} ❄️`;
+            cloudCount = 6;
+          } else if (rain > 0 || precip > 0.2 || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(code)) {
+            mode = "rain";
+            amount = Math.max(rain, precip, 1);
+            label = `비 ${amount.toFixed(1)}mm 🌧️`;
+            cloudCount = 7;
+          } else if ([2, 3, 45, 48].includes(code)) {
+            mode = "cloudy";
+            label = code === 2 ? "구름 많음 ⛅" : "흐림 ☁️";
+            cloudCount = code === 2 ? 4 : 7;
+          } else {
+            mode = "sunny";
+            label = "맑음 ☀️";
+            cloudCount = code === 1 ? 2 : 0;
+          }
+
+          let dustText = "";
+          let dustClass = "";
+          if (pm10 > 0) {
+            if (pm10 >= 151) {
+              dustText = `미세먼지 매우 나쁨 (${pm10}㎍/㎥)`;
+              dustClass = "dust-very-bad";
+            } else if (pm10 >= 81) {
+              dustText = `미세먼지 나쁨 (${pm10}㎍/㎥)`;
+              dustClass = "dust-bad";
+            } else if (pm10 >= 31) {
+              dustText = `미세먼지 보통 (${pm10}㎍/㎥)`;
+            } else {
+              dustText = `미세먼지 좋음 (${pm10}㎍/㎥)`;
+            }
+          }
+
+          weatherBar.innerHTML = "";
+          const pill1 = document.createElement("span");
+          pill1.className = "weather-pill";
+          pill1.textContent = `${label}${maxTemp !== null ? ` · ${Math.round(maxTemp)}°C` : ""}`;
+          weatherBar.appendChild(pill1);
+
+          if (dustText) {
+            const pill2 = document.createElement("span");
+            pill2.className = `weather-pill ${dustClass}`;
+            pill2.textContent = dustText;
+            weatherBar.appendChild(pill2);
+          }
+
+          applyWeatherVisual({ mode, amount, cloudCount, pm10 });
+        } catch (e) {
+          weatherBar.innerHTML = `<span class="weather-pill">날씨 연결 실패</span>`;
+          applyWeatherVisual({ mode: "sunny", amount: 0, cloudCount: 1, pm10: 0 });
+        }
+      }
+
+      // ── 하트 숫자 및 순위만 갱신 ──
+      function updateHeartsUI() {
+        if (!lastRenderedMeal) return;
+        const { dateStr, menus } = lastRenderedMeal;
+
+        const buttons = resultEl.querySelectorAll(".heart-btn");
+        buttons.forEach(btn => {
+          const menuName = btn.getAttribute("data-menu");
+          btn.textContent = `❤️ ${hearts[menuName] || 0}`;
+        });
+
+        rankSection.hidden = false;
+        const [, m, d] = dateStr.split("-");
+        rankTitle.textContent = `${Number(m)}월 ${Number(d)}일 하트 순위`;
+        rankingEl.innerHTML = "";
+
+        const sorted = [...menus]
+          .map(menu => ({ menu, count: hearts[menu] || 0 }))
+          .sort((a, b) => b.count - a.count);
+
+        const max = Math.max(...sorted.map(item => item.count), 0);
+
+        if (max === 0) {
+          const empty = document.createElement("p");
+          empty.className = "rank-empty";
+          empty.textContent = "아직 눌린 하트가 없습니다. 첫 하트를 눌러 보세요!";
+          rankingEl.appendChild(empty);
+          return;
+        }
+
+        for (const { menu, count } of sorted) {
+          const row = document.createElement("div");
+          row.className = "rank-row";
+
+          const name = document.createElement("span");
+          name.className = "rank-name";
+          name.textContent = menu;
+          name.title = menu;
+
+          const barBg = document.createElement("div");
+          barBg.className = "bar-bg";
+
+          const barFill = document.createElement("div");
+          barFill.className = "bar-fill";
+          barFill.style.width = `${(count / max) * 100}%`;
+          barBg.appendChild(barFill);
+
+          const countEl = document.createElement("span");
+          countEl.className = "rank-count";
+          countEl.textContent = count;
+
+          row.append(name, barBg, countEl);
+          rankingEl.appendChild(row);
+        }
+      }
+
+      // ── 급식 표시 ──
+      function showMessage(text) {
+        lastRenderedMeal = null;
+        currentYmd = "";
+        hearts = {};
+        rankSection.hidden = true;
+        resultEl.innerHTML = "";
+        const div = document.createElement("div");
+        div.className = "message";
+        div.textContent = text;
+        resultEl.appendChild(div);
+      }
+
+      function renderMeal(dateStr, menus, calInfo) {
+        lastRenderedMeal = { dateStr, menus, calInfo };
+        currentYmd = dateStr.replaceAll("-", "");
+        resultEl.innerHTML = "";
+
+        const header = document.createElement("div");
+        header.className = "meal-header";
+
+        const title = document.createElement("span");
+        title.className = "meal-title";
+        const [, m, d] = dateStr.split("-");
+        title.textContent = `${Number(m)}월 ${Number(d)}일 중식`;
+
+        const badge = document.createElement("span");
+        badge.className = "calorie-badge";
+        badge.textContent = calInfo || "칼로리 정보 없음";
+
+        header.append(title, badge);
+        resultEl.appendChild(header);
+
+        const ul = document.createElement("ul");
+        ul.className = "menu-list";
+        for (const item of menus) {
+          const li = document.createElement("li");
+
+          const span = document.createElement("span");
+          span.className = "menu-name";
+          span.textContent = item;
+
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "heart-btn";
+          button.setAttribute("data-menu", item);
+          button.textContent = `❤️ ${hearts[item] || 0}`;
+          button.onclick = async () => {
+            if (isSavingHeart) return;
+            isSavingHeart = true;
+            button.disabled = true;
+            const targetYmd = currentYmd;
+            const res = await callSheet({ date: targetYmd, menu: item });
+            button.disabled = false;
+            isSavingHeart = false;
+            if (res.ok && targetYmd === currentYmd) {
+              hearts = res.counts;
+              updateHeartsUI();
+            }
+          };
+
+          li.append(span, button);
+          ul.appendChild(li);
+        }
+        resultEl.appendChild(ul);
+
+        updateMealTitleStyle();
+        updateHeartsUI();
+      }
+
+      async function loadMeal(dateStr) {
+        if (!dateStr) return;
+        const reqId = ++activeRequestId;
+        showMessage("급식 정보를 불러오는 중…");
+
+        const ymd = dateStr.replaceAll("-", "");
+        const params = new URLSearchParams({
+          Type: "json",
+          ATPT_OFCDC_SC_CODE: OFFICE_CODE,
+          SD_SCHUL_CODE: SCHOOL_CODE,
+          MMEAL_SC_CODE: MEAL_CODE,
+          MLSV_YMD: ymd
+        });
+
+        try {
+          const response = await fetch(`${NEIS_API}?${params.toString()}`);
+          if (!response.ok) throw new Error("네트워크 오류");
+          const data = await response.json();
+
+          if (reqId !== activeRequestId) return;
+
+          if (!data.mealServiceDietInfo) {
+            if (data.RESULT && data.RESULT.CODE === "INFO-200") {
+              showMessage("선택한 날짜에는 급식이 없습니다.");
+            } else {
+              showMessage("급식 정보를 가져올 수 없습니다.");
+            }
+            return;
+          }
+
+          const row = data.mealServiceDietInfo[1].row[0];
+          const menus = row.DDISH_NM
+            .split("<br/>")
+            .map(item => item.replace(/\([0-9.\s]*\)/g, "").trim())
+            .filter(Boolean);
+
+          hearts = {};
+          renderMeal(dateStr, menus, row.CAL_INFO);
+
+          const sheetRes = await callSheet({ date: ymd });
+          if (reqId !== activeRequestId) return;
+          if (sheetRes.ok) {
+            hearts = sheetRes.counts;
+            updateHeartsUI();
+          }
+        } catch (error) {
+          if (reqId === activeRequestId) {
+            showMessage("나이스 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          }
+        }
+      }
+
+      function updateAll(dateStr) {
+        if (!dateStr) return;
+        loadMeal(dateStr);
+        loadWeather(dateStr);
+      }
+
+      // 3초마다 현재 날짜 하트 수 갱신
       setInterval(async () => {
-        if (document.body.inert) return;
-        const latest = await callSheet({ date: meal.day });
-        if (latest.ok) {
+        if (isSavingHeart || !lastRenderedMeal || !currentYmd) return;
+        const targetYmd = currentYmd;
+        const latest = await callSheet({ date: targetYmd });
+        if (latest.ok && targetYmd === currentYmd && lastRenderedMeal) {
           hearts = latest.counts;
-          draw(meal.day, meal.menus);
+          updateHeartsUI();
         }
       }, 3000);
-    }).catch(() => { document.getElementById("info").textContent = "나이스에 연결하지 못했습니다. 잠시 뒤 새로고침하세요."; });
+
+      // 이벤트 연결
+      datePicker.addEventListener("change", () => updateAll(datePicker.value));
+      prevBtn.addEventListener("click", () => {
+        datePicker.value = shiftDate(datePicker.value, -1);
+        updateAll(datePicker.value);
+      });
+      nextBtn.addEventListener("click", () => {
+        datePicker.value = shiftDate(datePicker.value, 1);
+        updateAll(datePicker.value);
+      });
+      todayBtn.addEventListener("click", () => {
+        datePicker.value = getKstDateString();
+        updateAll(datePicker.value);
+      });
+
+      // 시작
+      datePicker.value = getKstDateString();
+      updateAll(datePicker.value);
+    })();
   </script>
 </body>
 </html>

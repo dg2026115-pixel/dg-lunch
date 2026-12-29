@@ -351,6 +351,29 @@
       justify-content: center;
       font-size: 1.4rem;
       line-height: 1;
+      transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* 1등 메뉴 강조 스타일 */
+    .menu-list li.is-top .food-emoji {
+      background: #fef9c3;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+    }
+
+    .menu-list li.is-top .menu-name {
+      font-weight: 700;
+      color: #92400e;
+    }
+
+    .crown-badge {
+      display: none;
+      margin-left: 5px;
+      font-size: 1.05rem;
+    }
+
+    .menu-list li.is-top .crown-badge {
+      display: inline;
     }
 
     .menu-name {
@@ -412,11 +435,16 @@
     }
 
     .rank-name {
-      width: 130px;
+      width: 150px;
       flex-shrink: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .rank-row.is-top .rank-name {
+      font-weight: 700;
+      color: #92400e;
     }
 
     .bar-bg {
@@ -432,6 +460,10 @@
       height: 100%;
       border-radius: 6px;
       transition: width 0.3s ease;
+    }
+
+    .rank-row.is-top .bar-fill {
+      background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
     }
 
     .rank-count {
@@ -892,27 +924,31 @@
         }
       }
 
-      // ── 따봉 숫자 및 순위만 갱신 ──
+      // ── 따봉 숫자, 왕관(1등), 순위 갱신 ──
       function updateVotesUI() {
         if (!lastRenderedMeal) return;
         const { dateStr, menus } = lastRenderedMeal;
-
-        const buttons = resultEl.querySelectorAll(".thumb-btn");
-        buttons.forEach(btn => {
-          const menuName = btn.getAttribute("data-menu");
-          btn.textContent = `👍 ${votes[menuName] || 0}`;
-        });
-
-        rankSection.hidden = false;
-        const [, m, d] = dateStr.split("-");
-        rankTitle.textContent = `${Number(m)}월 ${Number(d)}일 따봉 순위`;
-        rankingEl.innerHTML = "";
 
         const sorted = [...menus]
           .map(menu => ({ menu, count: votes[menu] || 0 }))
           .sort((a, b) => b.count - a.count);
 
         const max = Math.max(...sorted.map(item => item.count), 0);
+
+        // 메뉴 목록의 따봉 수 + 1등 왕관 표시 갱신
+        const items = resultEl.querySelectorAll(".menu-list li");
+        items.forEach(li => {
+          const btn = li.querySelector(".thumb-btn");
+          const menuName = btn.getAttribute("data-menu");
+          const count = votes[menuName] || 0;
+          btn.textContent = `👍 ${count}`;
+          li.classList.toggle("is-top", max > 0 && count === max);
+        });
+
+        rankSection.hidden = false;
+        const [, m, d] = dateStr.split("-");
+        rankTitle.textContent = `${Number(m)}월 ${Number(d)}일 따봉 순위`;
+        rankingEl.innerHTML = "";
 
         if (max === 0) {
           const empty = document.createElement("p");
@@ -923,12 +959,14 @@
         }
 
         for (const { menu, count } of sorted) {
+          const isTop = max > 0 && count === max;
+
           const row = document.createElement("div");
-          row.className = "rank-row";
+          row.className = isTop ? "rank-row is-top" : "rank-row";
 
           const name = document.createElement("span");
           name.className = "rank-name";
-          name.textContent = `${getFoodEmoji(menu)} ${menu}`;
+          name.textContent = `${isTop ? "👑 " : ""}${getFoodEmoji(menu)} ${menu}`;
           name.title = menu;
 
           const barBg = document.createElement("div");
@@ -997,6 +1035,13 @@
           const span = document.createElement("span");
           span.className = "menu-name";
           span.textContent = item;
+
+          // 1등일 때만 보이는 왕관
+          const crown = document.createElement("span");
+          crown.className = "crown-badge";
+          crown.textContent = "👑";
+          crown.title = "오늘의 1등 메뉴";
+          span.appendChild(crown);
 
           info.append(emojiEl, span);
 

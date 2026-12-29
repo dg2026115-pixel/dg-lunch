@@ -11,7 +11,7 @@
       --muted: #4b5563;
       --primary: #2563eb;
       --border: rgba(229, 231, 235, 0.9);
-      --heart: #ff6b81;
+      --thumb: #2563eb;
     }
 
     * {
@@ -331,32 +331,63 @@
       border-bottom: none;
     }
 
-    .menu-name {
+    .menu-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       flex: 1;
+      min-width: 0;
     }
 
-    .heart-btn {
+    .food-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      object-fit: cover;
+      background: #f1f5f9;
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      overflow: hidden;
+    }
+
+    .food-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .menu-name {
+      flex: 1;
+      word-break: keep-all;
+    }
+
+    .thumb-btn {
       font-size: 0.92rem;
       font-weight: 600;
       padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid #fecdd3;
+      border: 1px solid #bfdbfe;
       background: #fff;
-      color: #e11d48;
+      color: #1d4ed8;
       cursor: pointer;
       white-space: nowrap;
       transition: transform 0.1s ease, background-color 0.2s ease;
     }
 
-    .heart-btn:hover:not(:disabled) {
-      background: #fff1f2;
+    .thumb-btn:hover:not(:disabled) {
+      background: #eff6ff;
     }
 
-    .heart-btn:active:not(:disabled) {
+    .thumb-btn:active:not(:disabled) {
       transform: scale(0.95);
     }
 
-    .heart-btn:disabled {
+    .thumb-btn:disabled {
       opacity: 0.6;
       cursor: wait;
     }
@@ -368,7 +399,7 @@
       font-size: 0.95rem;
     }
 
-    /* 하트 순위 영역 */
+    /* 따봉 순위 영역 */
     #rankSection {
       margin-top: 20px;
       padding-top: 16px;
@@ -405,7 +436,7 @@
     }
 
     .bar-fill {
-      background: var(--heart);
+      background: var(--thumb);
       height: 100%;
       border-radius: 6px;
       transition: width 0.3s ease;
@@ -440,7 +471,7 @@
 
     <header>
       <h1>두근두근 당곡고 급식실</h1>
-      <p class="subtitle">날씨를 확인하고 좋아하는 메뉴에 하트를 눌러 주세요</p>
+      <p class="subtitle">날씨를 확인하고 좋아하는 메뉴에 따봉을 눌러 주세요</p>
     </header>
 
     <div class="weather-bar" id="weatherBar">
@@ -459,7 +490,7 @@
     </section>
 
     <section id="rankSection" hidden>
-      <h2 id="rankTitle">하트 순위</h2>
+      <h2 id="rankTitle">따봉 순위</h2>
       <div id="ranking"></div>
     </section>
   </main>
@@ -489,10 +520,61 @@
 
       let currentWeatherFlags = { mode: "sunny", dustLevel: "good" };
       let lastRenderedMeal = null;
-      let hearts = {};
+      let votes = {};
       let currentYmd = "";
       let activeRequestId = 0;
-      let isSavingHeart = false;
+      let isSavingVote = false;
+      let pollSeq = 0;
+      const photoCache = new Map();
+
+      // ── 음식 기본 이모지(사진 로딩 전/실패 시 대체) ──
+      function getFallbackEmoji(menuName) {
+        if (/밥|라이스|리조또|비빔/.test(menuName)) return "🍚";
+        if (/국|탕|찌개|전골|스프|수프|죽/.test(menuName)) return "🍲";
+        if (/김치|깍두기|겉절이|무침/.test(menuName)) return "🥬";
+        if (/치킨|닭|불고기|제육|갈비|돈가스|돈까스|스테이크|고기|삼겹|보쌈|수육|소시지|햄|베이컨/.test(menuName)) return "🍖";
+        if (/생선|고등어|삼치|갈치|연어|새우|오징어|어묵|해물|쭈꾸미|낙지|조개/.test(menuName)) return "🐟";
+        if (/면|국수|우동|라면|파스타|스파게티|짜장|짬뽕|냉면/.test(menuName)) return "🍜";
+        if (/떡볶이|만두|튀김|감자|고로케|핫도그|피자|버거|빵|토스트|샌드위치|와플|케이크|쿠키/.test(menuName)) return "🥟";
+        if (/샐러드|나물|오이|시금치|콩나물|브로콜리|채소/.test(menuName)) return "🥗";
+        if (/우유|요구르트|요거트|주스|음료|차|에이드|사이다|콜라/.test(menuName)) return "🥛";
+        if (/사과|배|귤|딸기|포도|수박|멜론|바나나|파인애플|키위|망고|과일|토마토/.test(menuName)) return "🍎";
+        if (/계란|달걀|두부|부침|전/.test(menuName)) return "🍳";
+        return "🍽️";
+      }
+
+      // ── 음식 사진 조회 (Wikimedia 한국어 위키백과) ──
+      async function fetchFoodPhoto(rawName) {
+        const clean = rawName
+          .replace(/친환경|국내산|수제|오븐|구이|무침|볶음/g, "")
+          .replace(/\s+/g, " ")
+          .trim() || rawName;
+
+        const key = rawName;
+        if (photoCache.has(key)) return photoCache.get(key);
+
+        const candidates = [rawName, clean];
+        for (const query of candidates) {
+          try {
+            const url = `https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=1&prop=pageimages&piprop=thumbnail&pithumbsize=120`;
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const pages = data && data.query && data.query.pages;
+            if (!pages) continue;
+            const firstPage = Object.values(pages)[0];
+            const imgSrc = firstPage && firstPage.thumbnail && firstPage.thumbnail.source;
+            if (imgSrc) {
+              photoCache.set(key, imgSrc);
+              return imgSrc;
+            }
+          } catch (e) {
+            // 실패 시 다음 후보 또는 기본 이모지 사용
+          }
+        }
+        photoCache.set(key, null);
+        return null;
+      }
 
       // ── 날짜 유틸리티 ──
       function getKstDateString(date = new Date()) {
@@ -828,24 +910,24 @@
         }
       }
 
-      // ── 하트 숫자 및 순위만 갱신 ──
-      function updateHeartsUI() {
+      // ── 따봉 숫자 및 순위만 갱신 ──
+      function updateVotesUI() {
         if (!lastRenderedMeal) return;
         const { dateStr, menus } = lastRenderedMeal;
 
-        const buttons = resultEl.querySelectorAll(".heart-btn");
+        const buttons = resultEl.querySelectorAll(".thumb-btn");
         buttons.forEach(btn => {
           const menuName = btn.getAttribute("data-menu");
-          btn.textContent = `❤️ ${hearts[menuName] || 0}`;
+          btn.textContent = `👍 ${votes[menuName] || 0}`;
         });
 
         rankSection.hidden = false;
         const [, m, d] = dateStr.split("-");
-        rankTitle.textContent = `${Number(m)}월 ${Number(d)}일 하트 순위`;
+        rankTitle.textContent = `${Number(m)}월 ${Number(d)}일 따봉 순위`;
         rankingEl.innerHTML = "";
 
         const sorted = [...menus]
-          .map(menu => ({ menu, count: hearts[menu] || 0 }))
+          .map(menu => ({ menu, count: votes[menu] || 0 }))
           .sort((a, b) => b.count - a.count);
 
         const max = Math.max(...sorted.map(item => item.count), 0);
@@ -853,7 +935,7 @@
         if (max === 0) {
           const empty = document.createElement("p");
           empty.className = "rank-empty";
-          empty.textContent = "아직 눌린 하트가 없습니다. 첫 하트를 눌러 보세요!";
+          empty.textContent = "아직 눌린 따봉이 없습니다. 첫 따봉을 눌러 보세요!";
           rankingEl.appendChild(empty);
           return;
         }
@@ -888,7 +970,7 @@
       function showMessage(text) {
         lastRenderedMeal = null;
         currentYmd = "";
-        hearts = {};
+        votes = {};
         rankSection.hidden = true;
         resultEl.innerHTML = "";
         const div = document.createElement("div");
@@ -900,6 +982,7 @@
       function renderMeal(dateStr, menus, calInfo) {
         lastRenderedMeal = { dateStr, menus, calInfo };
         currentYmd = dateStr.replaceAll("-", "");
+        const renderReqId = activeRequestId;
         resultEl.innerHTML = "";
 
         const header = document.createElement("div");
@@ -922,41 +1005,78 @@
         for (const item of menus) {
           const li = document.createElement("li");
 
+          const info = document.createElement("div");
+          info.className = "menu-info";
+
+          // 음식 사진 썸네일 (기본은 이모지, 사진 불러오면 교체)
+          const thumb = document.createElement("div");
+          thumb.className = "food-thumb";
+          thumb.textContent = getFallbackEmoji(item);
+
+          fetchFoodPhoto(item).then(imgUrl => {
+            if (!imgUrl || renderReqId !== activeRequestId) return;
+            const img = document.createElement("img");
+            img.src = imgUrl;
+            img.alt = item;
+            img.loading = "lazy";
+            img.onerror = () => {
+              thumb.textContent = getFallbackEmoji(item);
+            };
+            thumb.textContent = "";
+            thumb.appendChild(img);
+          });
+
           const span = document.createElement("span");
           span.className = "menu-name";
           span.textContent = item;
 
+          info.append(thumb, span);
+
           const button = document.createElement("button");
           button.type = "button";
-          button.className = "heart-btn";
+          button.className = "thumb-btn";
           button.setAttribute("data-menu", item);
-          button.textContent = `❤️ ${hearts[item] || 0}`;
+          button.textContent = `👍 ${votes[item] || 0}`;
           button.onclick = async () => {
-            if (isSavingHeart) return;
-            isSavingHeart = true;
+            if (isSavingVote) return;
+            isSavingVote = true;
             button.disabled = true;
             const targetYmd = currentYmd;
+
+            pollSeq++;
+
+            const prevCount = votes[item] || 0;
+            votes[item] = prevCount + 1;
+            updateVotesUI();
+
             const res = await callSheet({ date: targetYmd, menu: item });
             button.disabled = false;
-            isSavingHeart = false;
+            isSavingVote = false;
+
             if (res.ok && targetYmd === currentYmd) {
-              hearts = res.counts;
-              updateHeartsUI();
+              if (res.counts && typeof res.counts[item] === "number") {
+                votes = res.counts;
+              }
+              updateVotesUI();
+            } else if (!res.ok && targetYmd === currentYmd) {
+              votes[item] = prevCount;
+              updateVotesUI();
             }
           };
 
-          li.append(span, button);
+          li.append(info, button);
           ul.appendChild(li);
         }
         resultEl.appendChild(ul);
 
         updateMealTitleStyle();
-        updateHeartsUI();
+        updateVotesUI();
       }
 
       async function loadMeal(dateStr) {
         if (!dateStr) return;
         const reqId = ++activeRequestId;
+        pollSeq++;
         showMessage("급식 정보를 불러오는 중…");
 
         const ymd = dateStr.replaceAll("-", "");
@@ -990,14 +1110,14 @@
             .map(item => item.replace(/\([0-9.\s]*\)/g, "").trim())
             .filter(Boolean);
 
-          hearts = {};
+          votes = {};
           renderMeal(dateStr, menus, row.CAL_INFO);
 
           const sheetRes = await callSheet({ date: ymd });
           if (reqId !== activeRequestId) return;
-          if (sheetRes.ok) {
-            hearts = sheetRes.counts;
-            updateHeartsUI();
+          if (sheetRes.ok && sheetRes.counts) {
+            votes = sheetRes.counts;
+            updateVotesUI();
           }
         } catch (error) {
           if (reqId === activeRequestId) {
@@ -1012,14 +1132,19 @@
         loadWeather(dateStr);
       }
 
-      // 3초마다 현재 날짜 하트 수 갱신
+      // 3초마다 현재 날짜 따봉 수 갱신
       setInterval(async () => {
-        if (isSavingHeart || !lastRenderedMeal || !currentYmd) return;
+        if (isSavingVote || !lastRenderedMeal || !currentYmd) return;
         const targetYmd = currentYmd;
+        const mySeq = ++pollSeq;
+
         const latest = await callSheet({ date: targetYmd });
-        if (latest.ok && targetYmd === currentYmd && lastRenderedMeal) {
-          hearts = latest.counts;
-          updateHeartsUI();
+
+        if (mySeq !== pollSeq || isSavingVote || targetYmd !== currentYmd || !lastRenderedMeal) return;
+
+        if (latest.ok && latest.counts) {
+          votes = latest.counts;
+          updateVotesUI();
         }
       }, 3000);
 
